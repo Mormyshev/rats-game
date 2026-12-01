@@ -1,31 +1,36 @@
+import * as Phaser from 'phaser';
 import { Boot } from './scenes/Boot';
-import { GameOver } from './scenes/GameOver';
-import { Game as MainGame } from './scenes/Game';
+import { Editor } from './scenes/Editor';
+import { Game } from './scenes/Game';
+import { LevelSelect } from './scenes/LevelSelect';
 import { MainMenu } from './scenes/MainMenu';
-import { AUTO, Game } from 'phaser';
-import { Preloader } from './scenes/Preloader';
+import { ZoneSelect } from './scenes/ZoneSelect';
 
-//  Find out more information about the Game Config at:
-//  https://docs.phaser.io/api-documentation/typedef/types-core#gameconfig
 const config: Phaser.Types.Core.GameConfig = {
-    type: AUTO,
-    width: 1024,
-    height: 768,
+    type: Phaser.AUTO,
+    width: 1280,
+    height: 720,
     parent: 'game-container',
-    backgroundColor: '#028af8',
+    backgroundColor: '#000000',
+    scale: {
+        mode: Phaser.Scale.FIT,
+        autoCenter: Phaser.Scale.CENTER_BOTH,
+    },
     scene: [
         Boot,
-        Preloader,
         MainMenu,
-        MainGame,
-        GameOver
-    ]
+        ZoneSelect,
+        LevelSelect,
+        Editor,
+        Game,
+    ],
+    render: {
+        antialias: true,
+    },
 };
 
 const StartGame = (parent: string) => {
-
-    return new Game({ ...config, parent });
-
-}
+    return new Phaser.Game({ ...config, parent });
+};
 
 export default StartGame;
