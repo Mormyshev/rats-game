@@ -1,0 +1,756 @@
+import * as Phaser from 'phaser';
+import { goalCages, launchArc } from './art';
+import { ART_SCALE, ATLAS, FAN_CENTER, SpritePool, wallKeys } from './assets';
+import { hatFrame, placeHat } from './hat-fit';
+import type { HatId } from './wallet';
+import type { LevelDef } from './levels';
+import { isSolid, ratProgress, slabSlide, slideTravel, WALK_MS, type Dir, type Rat, type Tool, type World } from './logic';
+import { COLS, ORIGIN_X, ORIGIN_Y, ROWS, TILE } from './theme';
+
+const BOARD_KEY = 'board';
+/** Falling-wall parts, in game pixels: the frame's border, a chain's width, a mount's width. */
+const SLAB_BORDER = 10;
+const SLAB_CHAIN_W = 12;
+const SLAB_MOUNT_W = 18;
+/** One cage's door (its bars and body are a fixed image in front of the rats) and where it stands. */
+interface CageLayers {
+    door: Phaser.GameObjects.Image;
+    x: number;
+    y: number;
+    scale: number;
+    face: Dir;
+    c0: number;
+    c1: number;
+    r0: number;
+    r1: number;
+}
+
+/** The cage layers' canvas, the end of a rat's run in, and how it fades (cage-motion.json). */
+const CAGE_CANVAS = { w: 400, h: 156 };
+const CAGE_ENTRY_TO = { x: 272, y: 130 };
+export const CAGE_ENTRY_MS = 260;
+const CAGE_FADE_FROM = 0.45;
+const CAGE_END_SCALE = 0.88;
+/** The cage's bars and body stand in front of the rats. */
+const CAGE_FRONT_DEPTH = 4.2;
+export const CAGE_DOOR_FRAMES = 12;
+/** The lantern's flame loop: 8 frames at 10 a second. */
+const LANTERN_FRAMES = 8;
+const LANTERN_FRAME_MS = 100;
+
+/** A frame of an animation sheet: 'ref' is the visible box of the sheet's first frame. */
+export function animRef(scene: Phaser.Scene, frame: string): { x: number; y: number; w: number; h: number } | null {
+    const texture = scene.textures.get(ATLAS);
+    if (!texture.has(frame)) return null;
+    const data = texture.get(frame).customData as { ref?: { x: number; y: number; w: number; h: number } };
+    return data?.ref ?? null;
+}
+
+/** Painted piece for each tool. All face right; a piece set to the left is mirrored. */
+export const PIECE_FRAME: Record<Tool, string> = {
+    block: 'tool-block',
+    spring: 'tool-spring',
+    ladder: 'tool-ladder',
+    ramp: 'tool-ramp',
+    fan: 'tool-fan',
+    gate: 'tool-gate',
+    hay: 'tool-hay',
+    plank: 'tool-plank',
+    catapult: 'tool-catapult',
+    lantern: 'tool-lantern',
+};
+
+const RAT_WIDTH = 46;
+/** Run and jump frames are 120x72 with the rat standing on the bottom edge. */
+const RUN_SCALE = 0.42;
+const RUN_FRAMES = 8;
+/** Climb frames are 96x112, pivot at 48,88, drawn at half size over the ladder. */
+const CLIMB_FRAMES = 24;
+const CLIMB_SCALE = 0.5;
+const CLIMB_PIVOT_Y = 88 / 112;
+/** Height of a running rat's body above its feet (the golden lights run at this height). */
+const RAT_BODY = 13;
+/** In flight the rat turns about its body, which sits at this height of the 72px frame. */
+const BODY_PIVOT = 0.72;
+/** The jump frames are already drawn nose-up and nose-down, so only a light extra lean is added. */
+const TILT = 0.2;
+const MAX_TILT = 0.14;
+/** Share of a launch over which the take-off stretch eases out. */
+const STRETCH_ARC = 0.2;
+/** Jump poses: push-off for this share of a launch, landing reach after this share (if ground). */
+const TAKEOFF_SHARE = 0.12;
+const LANDING_SHARE = 0.94;
+/** Climbing or dropping steeper than this (cells per cell) reads as rising or falling, else gliding. */
+const RISE_SLOPE = 0.45;
+/** Centres of the three stakes across the spikes picture. */
+const STAKES = [0.172, 0.495, 0.818];
+const GLINT_MS = 1400;
+/** The highlight slides up during this share of the glint; the tip flare starts a little before it ends. */
+const SWEEP_END = 0.42;
+const FLARE_START = 0.32;
+const FLARE_ALPHA = 0.9;
+/** Flare texture is 192 px wide; at this scale its long streak spans about one and a half cells. */
+const FLARE_SCALE = 0.38;
+const GLINT_FLARE = 'glint-flare';
+const GLINT_SWEEP = 'glint-sweep';
+
+const smooth = (k: number) => {
+    const s = Math.max(0, Math.min(1, k));
+    return s * s * (3 - 2 * s);
+};
+
+/**
+ * Builds the glint pictures once: a lens-style flare (warm bloom, long thin horizontal streak,
+ * short faint vertical one, white-hot point) and a soft vertical highlight for the metal.
+ */
+function makeGlintTextures(scene: Phaser.Scene) {
+    if (!scene.textures.exists(GLINT_FLARE)) {
+        const w = 192;
+        const h = 96;
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+            const cx = w / 2;
+            const cy = h / 2;
+            const bloom = ctx.createRadialGradient(cx, cy, 0, cx, cy, 26);
+            bloom.addColorStop(0, 'rgba(255, 236, 196, 0.55)');
+            bloom.addColorStop(0.4, 'rgba(255, 196, 120, 0.18)');
+            bloom.addColorStop(1, 'rgba(255, 180, 100, 0)');
+            ctx.fillStyle = bloom;
+            ctx.fillRect(0, 0, w, h);
+            // Streaks: thin, brightest at the centre, fading to nothing toward the ends.
+            const streak = (length: number, thickness: number, vertical: boolean, alpha: number) => {
+                const g = vertical
+                    ? ctx.createLinearGradient(cx, cy - length, cx, cy + length)
+                    : ctx.createLinearGradient(cx - length, cy, cx + length, cy);
+                g.addColorStop(0, 'rgba(255, 214, 150, 0)');
+                g.addColorStop(0.5, `rgba(255, 248, 230, ${alpha})`);
+                g.addColorStop(1, 'rgba(255, 214, 150, 0)');
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                if (vertical) ctx.ellipse(cx, cy, thickness, length, 0, 0, Math.PI * 2);
+                else ctx.ellipse(cx, cy, length, thickness, 0, 0, Math.PI * 2);
+                ctx.fill();
+            };
+            streak(94, 2.2, false, 0.9);
+            streak(60, 6, false, 0.18);
+            streak(30, 1.6, true, 0.6);
+            const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, 7);
+            core.addColorStop(0, 'rgba(255, 255, 255, 1)');
+            core.addColorStop(0.5, 'rgba(255, 246, 222, 0.7)');
+            core.addColorStop(1, 'rgba(255, 230, 180, 0)');
+            ctx.fillStyle = core;
+            ctx.fillRect(cx - 8, cy - 8, 16, 16);
+        }
+        scene.textures.addCanvas(GLINT_FLARE, canvas);
+    }
+    if (!scene.textures.exists(GLINT_SWEEP)) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 24;
+        canvas.height = 64;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+            const g = ctx.createRadialGradient(12, 32, 0, 12, 32, 12);
+            g.addColorStop(0, 'rgba(255, 244, 220, 0.85)');
+            g.addColorStop(1, 'rgba(255, 220, 170, 0)');
+            ctx.fillStyle = g;
+            ctx.save();
+            ctx.translate(12, 32);
+            ctx.scale(0.55, 2.6);
+            ctx.translate(-12, -32);
+            ctx.fillRect(0, 0, 24, 64);
+            ctx.restore();
+        }
+        scene.textures.addCanvas(GLINT_SWEEP, canvas);
+    }
+}
+/** One glint at a time for the whole board: the first after 3–8 s, then one every 8–16 s. */
+const GLINT_FIRST = 3000;
+const GLINT_FIRST_SPREAD = 5000;
+const GLINT_GAP = 8000;
+const GLINT_SPREAD = 8000;
+
+/** One brick picture spans this many cells, so bricks stay a readable size. */
+const BRICK_SPAN = 3;
+
+function isBrick(level: LevelDef, c: number, r: number): boolean {
+    if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return false;
+    return level.rows[r][c] === '#';
+}
+
+/** The bricks of a level as one picture: textured cells, a light ledge on top, shade on the sides. */
+function paintBricks(scene: Phaser.Scene, level: LevelDef): string {
+    const cell = TILE * ART_SCALE;
+    const canvas = document.createElement('canvas');
+    canvas.width = COLS * cell;
+    canvas.height = ROWS * cell;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return BOARD_KEY;
+    const keys = wallKeys(scene);
+    const brick = scene.textures.get(keys.brick).getSourceImage() as CanvasImageSource;
+    const ledge = scene.textures.get(keys.ledge).getSourceImage() as HTMLImageElement;
+    const pattern = ctx.createPattern(brick, 'repeat');
+    const span = BRICK_SPAN * cell;
+    const ledgeH = Math.round((ledge.height * span) / ledge.width);
+
+    for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+            if (!isBrick(level, c, r)) continue;
+            const x = c * cell;
+            const y = r * cell;
+            if (pattern) {
+                ctx.fillStyle = pattern;
+                ctx.fillRect(x, y, cell, cell);
+            }
+            if (!isBrick(level, c, r + 1)) {
+                const shade = ctx.createLinearGradient(0, y + cell - 22, 0, y + cell);
+                shade.addColorStop(0, 'rgba(0,0,0,0)');
+                shade.addColorStop(1, 'rgba(0,0,0,0.55)');
+                ctx.fillStyle = shade;
+                ctx.fillRect(x, y + cell - 22, cell, 22);
+            }
+            for (const side of [-1, 1] as const) {
+                if (isBrick(level, c + side, r)) continue;
+                const edgeX = side === -1 ? x : x + cell - 16;
+                const shade = ctx.createLinearGradient(edgeX, 0, edgeX + 16, 0);
+                shade.addColorStop(side === -1 ? 0 : 1, 'rgba(0,0,0,0.5)');
+                shade.addColorStop(side === -1 ? 1 : 0, 'rgba(0,0,0,0)');
+                ctx.fillStyle = shade;
+                ctx.fillRect(edgeX, y, 16, cell);
+            }
+            if (!isBrick(level, c, r - 1)) {
+                const sx = ((c % BRICK_SPAN) * ledge.width) / BRICK_SPAN;
+                ctx.drawImage(ledge, sx, 0, ledge.width / BRICK_SPAN, ledge.height, x, y, cell, ledgeH);
+                ctx.fillStyle = 'rgba(0,0,0,0.35)';
+                ctx.fillRect(x, y + ledgeH, cell, 3);
+            }
+        }
+    }
+
+    if (scene.textures.exists(BOARD_KEY)) scene.textures.remove(BOARD_KEY);
+    scene.textures.addCanvas(BOARD_KEY, canvas);
+    return BOARD_KEY;
+}
+
+/** A still picture of a piece for the toolbar, centred on `x`,`y` inside a `box`-sized square. */
+export function addPieceIcon(scene: Phaser.Scene, kind: Tool, x: number, y: number, box: number, depth: number): Phaser.GameObjects.Image[] {
+    const frame = PIECE_FRAME[kind];
+    const image = (scene.textures.get(ATLAS).has(frame) ? scene.add.image(x, y, ATLAS, frame) : scene.add.image(x, y, frame)).setDepth(depth);
+    const k = Math.min(box / image.frame.realWidth, box / image.frame.realHeight);
+    image.setScale(k);
+    if (kind !== 'fan') return [image];
+    const w = image.frame.realWidth * k;
+    const h = image.frame.realHeight * k;
+    const rotor = scene.add.image(x - w / 2 + FAN_CENTER.x * w, y - h / 2 + FAN_CENTER.y * h, ATLAS, 'fan-rotor')
+        .setScale(k)
+        .setDepth(depth + 0.1);
+    return [image, rotor];
+}
+
+/**
+ * Where a launched rat is: constant horizontal speed from the launch cell to the landing cell,
+ * height from the throw curve through the cells it flies. `u` is 0..1 over the whole launch. Cell units.
+ */
+function flightAt(path: Array<[number, number]>, u: number): { c: number; r: number } {
+    const arc = launchArc(path);
+    const c = path[0][0] + (path[path.length - 1][0] - path[0][0]) * u;
+    return { c, r: arc(c) };
+}
+
+/** Top of the spring's platform in each frame of its 96x96 push sheet, in sheet pixels from the top. */
+const SPRING_PLATFORM_TOP = [30, 33, 38, 43, 48, 50, 45, 38, 28, 23, 25, 29, 32, 31, 29, 30];
+const SPRING_SHEET = 96;
+
+/** How far above the cell floor a rat stands when it is on a spring showing this frame. */
+export function springStandHeight(frame: number): number {
+    const top = SPRING_PLATFORM_TOP[Math.max(0, Math.min(SPRING_PLATFORM_TOP.length - 1, frame))];
+    return ((SPRING_SHEET - top) * (TILE - 6)) / SPRING_SHEET - 1;
+}
+
+/**
+ * Height of a ramp's sloped top at `dx` game pixels from its cell centre, for a ramp rising
+ * toward `dir`. Matches how drawPiece fits the ramp picture into its cell.
+ */
+export function rampSurface(scene: Phaser.Scene, dir: Dir, dx: number): number {
+    const frame = scene.textures.getFrame(ATLAS, PIECE_FRAME.ramp);
+    const box = TILE - 6;
+    const k = Math.min(box / frame.realWidth, box / frame.realHeight);
+    const w = frame.realWidth * k;
+    const h = frame.realHeight * k;
+    const along = Math.max(0, Math.min(1, (dir * dx + w / 2) / w));
+    return along * h;
+}
+
+/** Bottom-centre of a cell, in game pixels. */
+function cellFoot(c: number, r: number): { x: number; y: number } {
+    return { x: ORIGIN_X + c * TILE + TILE / 2, y: ORIGIN_Y + (r + 1) * TILE };
+}
+
+/**
+ * Draws a level with the painted art. Static parts (bricks, spikes, holes, cage)
+ * are built once; moving parts are redrawn from pools every frame.
+ */
+export class BoardView {
+    private saws: SpritePool;
+    private things: SpritePool;
+    private pieces: SpritePool;
+    private rotors: SpritePool;
+    private rats: SpritePool;
+    private hats: SpritePool;
+    private arrows: SpritePool;
+    /** Chain mounts on top of a falling wall's frame. */
+    private slabTops: SpritePool;
+    /** Nine-slice frames of the falling walls, one per wall drawn this frame. */
+    private slabFrames: Phaser.GameObjects.NineSlice[] = [];
+    private slabFramesUsed = 0;
+    /** The two-layer cage: its door (the bars and body are a fixed image in front of the rats). */
+    private cages: CageLayers[] = [];
+    /** Spike groups on the board, each with its own schedule for a passing glint. */
+    private spikes: Array<{
+        x: number;
+        bottom: number;
+        w: number;
+        h: number;
+        stake: number;
+        start: number;
+        sweep: Phaser.GameObjects.Image;
+        flare: Phaser.GameObjects.Image;
+    }> = [];
+    /** Scene time of the next glint anywhere on the board; -1 until the first update. */
+    private nextGlint = -1;
+
+    constructor(private scene: Phaser.Scene, level: LevelDef) {
+        scene.add.image(ORIGIN_X, ORIGIN_Y, paintBricks(scene, level)).setOrigin(0, 0).setScale(1 / ART_SCALE).setDepth(1);
+        this.saws = new SpritePool(scene, 0.9);
+        this.things = new SpritePool(scene, 2);
+        this.pieces = new SpritePool(scene, 3);
+        this.rotors = new SpritePool(scene, 3.1);
+        this.rats = new SpritePool(scene, 4);
+        this.hats = new SpritePool(scene, 4.03);
+        this.arrows = new SpritePool(scene, 3.5);
+        this.slabTops = new SpritePool(scene, 2.02);
+
+        for (let r = 0; r < ROWS; r++) {
+            for (let c = 0; c < COLS; c++) {
+                const ch = level.rows[r][c];
+                const foot = cellFoot(c, r);
+                if (ch === 'X') {
+                    const image = this.fixed('spikes', foot.x, foot.y, TILE - 2, TILE - 6);
+                    makeGlintTextures(scene);
+                    this.spikes.push({
+                        sweep: scene.add.image(0, 0, GLINT_SWEEP).setBlendMode(Phaser.BlendModes.ADD).setDepth(2.6).setScale(0.6).setVisible(false),
+                        flare: scene.add.image(0, 0, GLINT_FLARE).setBlendMode(Phaser.BlendModes.ADD).setDepth(2.6).setVisible(false),
+                        x: foot.x,
+                        bottom: foot.y,
+                        w: image.displayWidth,
+                        h: image.displayHeight,
+                        stake: 0,
+                        start: -1,
+                    });
+                }
+                if (ch === 'H' || ch === 'h') {
+                    const hole = this.fixed('hole', foot.x, foot.y + 1, TILE + 8, TILE - 6);
+                    hole.setFlipX(ch === 'h');
+                }
+            }
+        }
+        for (const goal of goalCages(level)) {
+            const x = ORIGIN_X + ((goal.c0 + goal.c1 + 1) / 2) * TILE;
+            const y = ORIGIN_Y + (goal.r1 + 1) * TILE;
+            const maxW = (goal.c1 - goal.c0 + 1) * TILE + 6;
+            const maxH = (goal.r1 - goal.r0 + 1) * TILE;
+            if (this.has('cage-body') && this.has('cage-door-0')) {
+                // The cage in two layers on one canvas: the door behind the rats walking in, the bars
+                // and body in front of them; the door comes to the front as it swings shut.
+                const door = this.fixed('cage-door-0', x, y, maxW, maxH).setFlipX(goal.face === -1);
+                const body = this.fixed('cage-body', x, y, maxW, maxH).setFlipX(goal.face === -1).setDepth(CAGE_FRONT_DEPTH);
+                this.cages.push({ door, x, y, scale: body.scaleX, face: goal.face, c0: goal.c0, c1: goal.c1, r0: goal.r0, r1: goal.r1 });
+            } else {
+                this.fixed('cage', x, y, maxW, maxH).setFlipX(goal.face === -1);
+            }
+        }
+    }
+
+    /** The cage door's frame: 0 open, 11 shut. A door that has started to close is drawn in front. */
+    setCageDoor(frame: number) {
+        for (const cage of this.cages) cage.door.setFrame(`cage-door-${frame}`).setDepth(frame > 0 ? CAGE_FRONT_DEPTH + 0.05 : 1.5);
+    }
+
+    hasCageDoor(): boolean {
+        return this.cages.length > 0;
+    }
+
+    /**
+     * A rat that has reached the cage runs in under its bars: from where it was saved toward the
+     * cheese, shrinking a little and fading in the second half.
+     */
+    private drawEntering(rat: Rat): void {
+        // The cage the rat reached: the one its cell belongs to (else the nearest).
+        const near = (item: CageLayers) => Math.abs(item.x - (ORIGIN_X + rat.c * TILE)) + Math.abs(item.y - (ORIGIN_Y + rat.r * TILE));
+        const cage = this.cages.find((item) => rat.c >= item.c0 && rat.c <= item.c1 && rat.r >= item.r0 && rat.r <= item.r1)
+            ?? [...this.cages].sort((a, b) => near(a) - near(b))[0];
+        if (!cage) return;
+        const k = Math.min(1, rat.exit / CAGE_ENTRY_MS);
+        if (k >= 1) return;
+        const ease = k * k * (3 - 2 * k);
+        const half = cage.scale / 2;
+        const x0 = ORIGIN_X + rat.c * TILE + TILE / 2;
+        const y0 = ORIGIN_Y + (rat.r + 1) * TILE - 1;
+        const x1 = cage.x + (CAGE_ENTRY_TO.x - CAGE_CANVAS.w / 2) * half * cage.face;
+        const y1 = cage.y - (CAGE_CANVAS.h - CAGE_ENTRY_TO.y) * half;
+        const alpha = k < CAGE_FADE_FROM ? 1 : 1 - (k - CAGE_FADE_FROM) / (1 - CAGE_FADE_FROM);
+        const image = this.rats.take(`rat-run-${Math.floor(rat.exit / (WALK_MS / RUN_FRAMES)) % RUN_FRAMES}`);
+        image.setOrigin(0.5, 1).setFlipX(x1 < x0).setAlpha(alpha);
+        image.setScale(RUN_SCALE * (1 - (1 - CAGE_END_SCALE) * ease)).setPosition(x0 + (x1 - x0) * ease, y0 + (y1 - y0) * ease);
+    }
+
+    private fixed(frame: string, x: number, y: number, maxW: number, maxH: number): Phaser.GameObjects.Image {
+        const image = this.scene.add.image(x, y, ATLAS, frame).setOrigin(0.5, 1).setDepth(1.5);
+        image.setScale(Math.min(maxW / image.frame.realWidth, maxH / image.frame.realHeight));
+        return image;
+    }
+
+    begin() {
+        this.saws.begin();
+        this.things.begin();
+        this.pieces.begin();
+        this.rotors.begin();
+        this.rats.begin();
+        this.hats.begin();
+        this.arrows.begin();
+        this.slabTops.begin();
+        this.slabFramesUsed = 0;
+    }
+
+    end() {
+        this.saws.end();
+        this.things.end();
+        this.pieces.end();
+        this.rotors.end();
+        this.rats.end();
+        this.hats.end();
+        this.arrows.end();
+        this.slabTops.end();
+        for (let i = this.slabFramesUsed; i < this.slabFrames.length; i++) this.slabFrames[i].setVisible(false);
+    }
+
+    private has(frame: string): boolean {
+        return this.scene.textures.get(ATLAS).has(frame);
+    }
+
+    /**
+     * A falling wall built from parts, so a wall of any size keeps its look: stone laid a tile a
+     * cell, an iron frame in nine slices (its corners never stretch), and two chains on mounts.
+     */
+    private drawSlab(left: number, top: number, width: number, height: number) {
+        for (let x = 0; x < width; x += TILE) {
+            for (let y = 0; y < height; y += TILE) {
+                const stone = this.things.take('slab-stone');
+                stone.setOrigin(0, 0).setScale(TILE / stone.frame.realWidth).setPosition(left + x, top + y);
+            }
+        }
+        const inset = Math.min(width / 4, 14);
+        for (const cx of [left + inset, left + width - inset]) {
+            const chain = this.things.take('slab-chain');
+            chain.setOrigin(0.5, 1).setScale(SLAB_CHAIN_W / chain.frame.realWidth).setPosition(cx, top + 3);
+            const mount = this.slabTops.take('slab-mount');
+            mount.setOrigin(0.5, 1).setScale(SLAB_MOUNT_W / mount.frame.realWidth).setPosition(cx, top + SLAB_BORDER - 1);
+        }
+        let frame = this.slabFrames[this.slabFramesUsed];
+        if (!frame) {
+            const border = SLAB_BORDER * ART_SCALE;
+            frame = this.scene.add.nineslice(0, 0, ATLAS, 'slab-frame', 64, 64, border, border, border, border).setDepth(2.01);
+            this.slabFrames.push(frame);
+        }
+        this.slabFramesUsed++;
+        frame.setVisible(true).setOrigin(0, 0).setScale(1 / ART_SCALE).setSize(width * ART_SCALE, height * ART_SCALE).setPosition(left, top);
+    }
+
+    /**
+     * Now and then light catches one stake of a spike group: a soft highlight slides up the
+     * metal, then the tip flares like a lens glint (bloom, a long thin horizontal streak, a faint
+     * vertical one) and fades. Runs on scene time, so it plays before the run starts too.
+     */
+    updateGlints(elapsed: number) {
+        if (this.nextGlint < 0) this.nextGlint = elapsed + GLINT_FIRST + Math.random() * GLINT_FIRST_SPREAD;
+        const busy = this.spikes.some((spike) => spike.start >= 0);
+        if (!busy && this.spikes.length > 0 && elapsed >= this.nextGlint) {
+            const spike = this.spikes[Math.floor(Math.random() * this.spikes.length)];
+            spike.start = elapsed;
+            spike.stake = Math.floor(Math.random() * STAKES.length);
+        }
+        for (const spike of this.spikes) {
+            if (spike.start < 0) continue;
+            const k = (elapsed - spike.start) / GLINT_MS;
+            if (k >= 1) {
+                spike.start = -1;
+                this.nextGlint = elapsed + GLINT_GAP + Math.random() * GLINT_SPREAD;
+                spike.sweep.setVisible(false);
+                spike.flare.setVisible(false);
+                continue;
+            }
+            const left = spike.x - spike.w / 2;
+            const top = spike.bottom - spike.h;
+            const x = left + STAKES[spike.stake] * spike.w;
+
+            // Highlight gliding up the stake toward the tip.
+            const s = Math.min(1, k / SWEEP_END);
+            const sweepAlpha = k < SWEEP_END ? Math.sin(s * Math.PI) * 0.9 : 0;
+            spike.sweep.setVisible(sweepAlpha > 0.01).setAlpha(sweepAlpha);
+            spike.sweep.setPosition(x, top + spike.h * (0.68 - 0.6 * smooth(s)));
+
+            // The flare at the tip: gentle rise and a long, slow fade.
+            const f = (k - FLARE_START) / (1 - FLARE_START);
+            const flare = f <= 0 ? 0 : f < 0.25 ? smooth(f / 0.25) : 1 - smooth((f - 0.25) / 0.75);
+            spike.flare.setVisible(flare > 0.01).setAlpha(flare * FLARE_ALPHA);
+            spike.flare.setScale((0.55 + 0.45 * flare) * FLARE_SCALE);
+            spike.flare.setPosition(x, top + spike.h * 0.04);
+        }
+    }
+    /**
+     * A gold arrow in the cell a rat will step out to, pointing the way it goes.
+     * It breathes and nudges toward the exit so the direction reads at a glance.
+     */
+    drawExitArrow(c: number, r: number, dir: Dir, elapsed: number, alpha = 1) {
+        const pulse = 0.5 + 0.5 * Math.sin(elapsed / 220);
+        const arrow = this.arrows.take('icon-back');
+        arrow.setFlipX(dir === 1);
+        arrow.setScale(30 / arrow.frame.realWidth);
+        arrow.setAlpha(alpha * (0.7 + 0.3 * pulse));
+        arrow.setPosition(ORIGIN_X + c * TILE + TILE / 2 + dir * (pulse * 5 - 4), ORIGIN_Y + r * TILE + TILE * 0.55);
+    }
+
+    /** Traps that move: saws rising out of the floor, falling walls, sliding bricks. */
+    drawTraps(world: World, elapsed: number) {
+        for (const saw of world.saws) {
+            const image = this.saws.take('saw');
+            const size = 44;
+            image.setScale(size / image.frame.realWidth);
+            const floor = ORIGIN_Y + (saw.r + 1) * TILE;
+            image.setPosition(ORIGIN_X + saw.c * TILE + TILE / 2, floor + 14 - saw.rise * 34);
+            image.setRotation(elapsed / (saw.rise > 0.15 ? 45 : 160));
+        }
+
+        for (const slab of world.slabs) {
+            const shift = slabSlide(world, slab, elapsed);
+            const left = ORIGIN_X + slab.c0 * TILE;
+            const top = ORIGIN_Y + (slab.top + shift) * TILE;
+            const width = (slab.c1 - slab.c0 + 1) * TILE;
+            const height = slab.h * TILE;
+            if (this.has('slab-frame')) {
+                this.drawSlab(left, top, width, height);
+                continue;
+            }
+            // The stone is the lower part of the picture; the chains above it stay in proportion.
+            const stone = this.things.take('slab');
+            const fw = stone.frame.realWidth;
+            const fh = stone.frame.realHeight;
+            const cut = fh * 0.44;
+            const sx = width / fw;
+            const sy = height / (fh - cut);
+            stone.setOrigin(0, 0).setCrop(0, cut, fw, fh - cut).setScale(sx, sy).setPosition(left, top - cut * sy);
+            const chains = this.things.take('slab');
+            chains.setOrigin(0, 0).setCrop(0, 0, fw, cut).setScale(sx, sx).setPosition(left, top - cut * sx);
+        }
+
+        for (const slide of world.slides) {
+            const travel = slideTravel(slide);
+            for (const cell of slide.cells) {
+                const image = this.things.take(slide.kind === 'flee' ? 'flee' : 'slide');
+                image.setScale((TILE - 2) / Math.max(image.frame.realWidth, image.frame.realHeight));
+                image.setPosition(
+                    ORIGIN_X + (cell.c + slide.dc * travel) * TILE + TILE / 2,
+                    ORIGIN_Y + (cell.r + slide.dr * travel) * TILE + TILE / 2,
+                );
+            }
+        }
+    }
+
+    /**
+     * A player piece in a cell, standing on the cell floor. `alpha` below 1 draws a ghost.
+     * `springFrame` picks a frame of the spring's push animation (0 is at rest).
+     */
+    drawPiece(kind: Tool, dir: Dir, c: number, r: number, alpha: number, elapsed: number, spinning: boolean, springFrame = 0, anim?: { frame: string; mirror?: boolean }) {
+        const foot = cellFoot(c, r);
+        const box = kind === 'ladder' ? TILE : kind === 'block' ? TILE - 2 : TILE - 6;
+        // An animation frame (a catapult throw, a gate nod, hay squashing...) is sized and placed so
+        // its first frame covers the still picture exactly: same width, same bottom centre.
+        const lantern = kind === 'lantern' ? `lantern-${Math.floor(elapsed / LANTERN_FRAME_MS) % LANTERN_FRAMES}` : null;
+        const moving = anim && this.has(anim.frame) ? anim.frame : lantern && this.has(lantern) ? lantern : null;
+        const ref = moving ? animRef(this.scene, moving) : null;
+        if (moving && ref) {
+            const still = this.scene.textures.getFrame(ATLAS, PIECE_FRAME[kind]);
+            const shown = Math.min(box / still.realWidth, box / still.realHeight) * still.realWidth;
+            const image = this.pieces.take(moving);
+            const flip = anim?.mirror ?? dir === -1;
+            const ox = (ref.x + ref.w / 2) / image.frame.realWidth;
+            image.setOrigin(flip ? 1 - ox : ox, (ref.y + ref.h) / image.frame.realHeight).setFlipX(flip).setAlpha(alpha);
+            image.setScale(shown / ref.w).setPosition(foot.x, foot.y);
+            return;
+        }
+        const frame = kind === 'spring' ? `spring-${springFrame}` : kind === 'catapult' && springFrame > 0 ? 'tool-catapult-fire' : PIECE_FRAME[kind];
+        const image = this.pieces.take(frame);
+        image.setOrigin(0.5, 1).setAlpha(alpha).setFlipX(dir === -1);
+        const k = Math.min(box / image.frame.realWidth, box / image.frame.realHeight);
+        image.setScale(k).setPosition(foot.x, foot.y);
+        if (kind !== 'fan') return;
+        const w = image.frame.realWidth * k;
+        const h = image.frame.realHeight * k;
+        const rotor = this.rotors.take('fan-rotor');
+        const fx = dir === -1 ? 1 - FAN_CENTER.x : FAN_CENTER.x;
+        rotor.setScale(k).setAlpha(alpha).setPosition(foot.x - w / 2 + fx * w, foot.y - h + FAN_CENTER.y * h);
+        rotor.setRotation((elapsed / (spinning ? 70 : 600)) * dir);
+    }
+
+    /**
+     * One frame of a rat sheet at the run scale, pinned at `originY` of its height
+     * (the shaft-fall and trap-reaction sheets pin the rat's body, not its feet).
+     */
+    /** Rats are drawn from this texture (the atlas, or a recoloured copy for a fur colour). */
+    setFur(texture: string) {
+        this.rats.useTexture(texture);
+    }
+
+    /**
+     * The worn hat on every rat drawn this frame, whatever it is doing (hat-fit.ts). Call after all
+     * rats are drawn. False when the atlas has no picture for this hat (the caller draws it in code).
+     */
+    drawHats(id: HatId | null): boolean {
+        if (!id) return true;
+        if (!this.scene.textures.get(ATLAS).has(hatFrame(id))) return false;
+        for (const rat of this.rats.active()) {
+            if (!rat.visible) continue;
+            const hat = this.hats.take(hatFrame(id));
+            if (!placeHat(hat, rat, id)) hat.setVisible(false);
+        }
+        return true;
+    }
+
+    drawRatFrame(frame: string, x: number, y: number, flip: boolean, alpha: number, originY: number) {
+        const image = this.rats.take(frame);
+        image.setOrigin(0.5, originY).setFlipX(flip).setAlpha(alpha).setScale(RUN_SCALE).setPosition(x, y);
+    }
+
+    /**
+     * Rat poses from the animation sheets: an 8-frame run cycle per cell walked, 5 jump frames
+     * spread over the whole arc, 24 climb frames per rung climbed, and the scared pose when lost.
+     */
+    /**
+     * `stand` lifts a rat standing on a spring platform; `launchLift` is how high above the
+     * floor its launch began (the spring platform), so the flight curve starts there smoothly.
+     */
+    drawRat(rat: Rat, world: World, stand = 0, launchLift = 0, squash = 0, poseFrame?: string): { x: number; y: number } | null {
+        if (rat.saved && this.cages.length > 0) {
+            this.drawEntering(rat);
+            return null;
+        }
+        const progress = ratProgress(rat);
+        let alpha = 1;
+        let shrink = 1;
+        let rise = stand;
+        if (rat.saved) {
+            const k = Math.min(1, rat.exit / 260);
+            alpha = 1 - k;
+            shrink = 1 - k * 0.6;
+            rise += k * 8;
+        } else if (rat.died) {
+            const k = Math.min(1, rat.exit / 420);
+            alpha = 1 - k;
+            rise -= k * 14;
+        }
+        if (alpha <= 0) return null;
+
+        let { c: cx, r: cy } = progress;
+        // A multi-cell launch flies the same smooth curve the golden lights draw, not cell to cell.
+        const flying = rat.moving && rat.kind === 'hop' && rat.hopPath.length > 2;
+        const flightPath = rat.hopPath.map(([c, r], i): [number, number] => [c, i === 0 ? r - launchLift / TILE : r]);
+        if (flying) {
+            const step = Math.max(0, rat.hopTotal - rat.hopLeft.length - 1);
+            const point = flightAt(flightPath, (step + Math.max(0, Math.min(1, rat.t))) / Math.max(1, rat.hopTotal));
+            cx = point.c;
+            cy = point.r;
+        }
+        const x = ORIGIN_X + cx * TILE + TILE / 2;
+        const floor = ORIGIN_Y + (cy + 1) * TILE;
+        const t = Math.max(0, Math.min(0.999, rat.t));
+
+        if (rat.died) {
+            const image = this.rats.take('rat-scared');
+            image.setOrigin(0.5, 1).setFlipX(rat.dir === -1).setAlpha(alpha);
+            image.setScale((RAT_WIDTH / image.frame.realWidth) * shrink).setPosition(x, floor - 2 - rise);
+            return null;
+        }
+
+        if (rat.moving && rat.kind === 'climb') {
+            // Facing the ladder: same picture whichever way the rat was going.
+            // Going down a ladder plays the climb backwards.
+            const step = rat.toR > rat.fromR ? 1 - t : t;
+            const image = this.rats.take(`rat-climb-${Math.min(CLIMB_FRAMES - 1, Math.floor(step * CLIMB_FRAMES))}`);
+            image.setOrigin(0.5, CLIMB_PIVOT_Y).setAlpha(alpha).setScale(CLIMB_SCALE * shrink);
+            image.setPosition(x, floor - rise);
+            return null;
+        }
+
+        let frame = 'rat-run-0';
+        let lift = 0;
+        if (rat.moving && rat.kind === 'walk') {
+            frame = `rat-run-${Math.floor(t * RUN_FRAMES) % RUN_FRAMES}`;
+        } else if (rat.moving && rat.kind === 'hop') {
+            const total = Math.max(1, rat.hopTotal);
+            const done = Math.max(0, total - rat.hopLeft.length - 1);
+            const arc = Math.min(0.999, (done + t) / total);
+            // Pose follows the motion: push-off, climbing, gliding near the top (or along a fan's
+            // straight shove), dropping, and the landing reach only in the last moment before ground.
+            let pose: number;
+            if (flying) {
+                const a = flightAt(flightPath, Math.max(0, arc - 0.03));
+                const b = flightAt(flightPath, Math.min(1, arc + 0.03));
+                const slope = (b.r - a.r) / (Math.abs(b.c - a.c) || 0.001);
+                if (arc < TAKEOFF_SHARE) pose = 0;
+                else if (slope < -RISE_SLOPE) pose = 1;
+                else if (slope < RISE_SLOPE) pose = 2;
+                else pose = 3;
+            } else {
+                pose = arc < 0.25 ? 0 : arc < 0.5 ? 1 : arc < 0.75 ? 2 : 3;
+            }
+            const end = rat.hopPath[rat.hopPath.length - 1];
+            const ground = end && isSolid(world, end[0], end[1] + 1);
+            if (arc > LANDING_SHARE && ground) pose = 4;
+            frame = `rat-jump-${pose}`;
+            lift = flying ? 0 : progress.lift * 14;
+        } else if (rat.moving && rat.kind === 'fall') {
+            frame = 'rat-jump-3';
+        }
+        if (poseFrame && !flying) frame = poseFrame;
+        const image = this.rats.take(frame);
+        image.setFlipX(rat.dir === -1).setAlpha(alpha);
+        const feet = floor - 1 - lift - rise;
+        let sx = 1;
+        let sy = 1;
+        if (flying) {
+            // Lean along the flight: nose up while rising, down while falling; stretch on take-off.
+            const step = Math.max(0, rat.hopTotal - rat.hopLeft.length - 1);
+            const total = Math.max(1, rat.hopTotal);
+            const a = flightAt(flightPath, Math.max(0, (step + t - 0.04) / total));
+            const b = flightAt(flightPath, Math.min(1, (step + t + 0.04) / total));
+            const tilt = Math.atan2(b.r - a.r, Math.abs(b.c - a.c) || 0.001) * rat.dir * TILT;
+            const arc = (step + t) / Math.max(1, rat.hopTotal);
+            const pull = Math.max(0, 1 - arc / STRETCH_ARC);
+            sx = 1 - 0.05 * pull;
+            sy = 1 + 0.08 * pull;
+            // Turn about the body, not the feet, or the lean swings the rat sideways.
+            image.setOrigin(0.5, BODY_PIVOT).setRotation(Math.max(-MAX_TILT, Math.min(MAX_TILT, tilt)));
+            image.setScale(RUN_SCALE * shrink * sx, RUN_SCALE * shrink * sy);
+            image.setPosition(x, feet - (1 - BODY_PIVOT) * image.frame.realHeight * RUN_SCALE);
+            return { x, y: feet - RAT_BODY };
+        }
+        if (squash > 0) {
+            sx = 1 + 0.12 * squash;
+            sy = 1 - 0.16 * squash;
+        }
+        image.setOrigin(0.5, 1).setScale(RUN_SCALE * shrink * sx, RUN_SCALE * shrink * sy).setPosition(x, feet);
+        return { x, y: feet - RAT_BODY };
+    }
+}

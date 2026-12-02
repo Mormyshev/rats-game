@@ -1,0 +1,1973 @@
+﻿{
+  "frames": {
+    "rat-hit-spikes-0": {
+      "frame": {
+        "x": 2,
+        "y": 2,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-hit-spikes-1": {
+      "frame": {
+        "x": 126,
+        "y": 2,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-shaft-9": {
+      "frame": {
+        "x": 250,
+        "y": 2,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-shaft-29": {
+      "frame": {
+        "x": 374,
+        "y": 2,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-shaft-26": {
+      "frame": {
+        "x": 498,
+        "y": 2,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-hit-spikes-4": {
+      "frame": {
+        "x": 622,
+        "y": 2,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-shaft-28": {
+      "frame": {
+        "x": 746,
+        "y": 2,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-shaft-27": {
+      "frame": {
+        "x": 870,
+        "y": 2,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-hit-spikes-3": {
+      "frame": {
+        "x": 2,
+        "y": 134,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-hit-spikes-7": {
+      "frame": {
+        "x": 126,
+        "y": 134,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-hit-spikes-6": {
+      "frame": {
+        "x": 250,
+        "y": 134,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-hit-spikes-9": {
+      "frame": {
+        "x": 374,
+        "y": 134,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-hit-spikes-8": {
+      "frame": {
+        "x": 498,
+        "y": 134,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-hit-saw-0": {
+      "frame": {
+        "x": 622,
+        "y": 134,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-hit-spikes-11": {
+      "frame": {
+        "x": 746,
+        "y": 134,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-hit-spikes-10": {
+      "frame": {
+        "x": 870,
+        "y": 134,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-hit-saw-1": {
+      "frame": {
+        "x": 2,
+        "y": 266,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-hit-spikes-5": {
+      "frame": {
+        "x": 126,
+        "y": 266,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-shaft-10": {
+      "frame": {
+        "x": 250,
+        "y": 266,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-shaft-0": {
+      "frame": {
+        "x": 374,
+        "y": 266,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-shaft-1": {
+      "frame": {
+        "x": 498,
+        "y": 266,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-shaft-13": {
+      "frame": {
+        "x": 622,
+        "y": 266,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-shaft-12": {
+      "frame": {
+        "x": 746,
+        "y": 266,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-shaft-11": {
+      "frame": {
+        "x": 870,
+        "y": 266,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-shaft-5": {
+      "frame": {
+        "x": 2,
+        "y": 398,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-shaft-6": {
+      "frame": {
+        "x": 126,
+        "y": 398,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-shaft-7": {
+      "frame": {
+        "x": 250,
+        "y": 398,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-shaft-2": {
+      "frame": {
+        "x": 374,
+        "y": 398,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-shaft-3": {
+      "frame": {
+        "x": 498,
+        "y": 398,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-shaft-4": {
+      "frame": {
+        "x": 622,
+        "y": 398,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-shaft-14": {
+      "frame": {
+        "x": 746,
+        "y": 398,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-shaft-23": {
+      "frame": {
+        "x": 870,
+        "y": 398,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-shaft-22": {
+      "frame": {
+        "x": 2,
+        "y": 530,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-shaft-21": {
+      "frame": {
+        "x": 126,
+        "y": 530,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-shaft-25": {
+      "frame": {
+        "x": 250,
+        "y": 530,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-shaft-8": {
+      "frame": {
+        "x": 374,
+        "y": 530,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-shaft-24": {
+      "frame": {
+        "x": 498,
+        "y": 530,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-shaft-17": {
+      "frame": {
+        "x": 622,
+        "y": 530,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-shaft-16": {
+      "frame": {
+        "x": 746,
+        "y": 530,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-shaft-15": {
+      "frame": {
+        "x": 870,
+        "y": 530,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-shaft-20": {
+      "frame": {
+        "x": 2,
+        "y": 662,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-shaft-19": {
+      "frame": {
+        "x": 126,
+        "y": 662,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-shaft-18": {
+      "frame": {
+        "x": 250,
+        "y": 662,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-hit-saw-2": {
+      "frame": {
+        "x": 374,
+        "y": 662,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-hit-saw-10": {
+      "frame": {
+        "x": 498,
+        "y": 662,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-hit-saw-8": {
+      "frame": {
+        "x": 622,
+        "y": 662,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-hit-saw-9": {
+      "frame": {
+        "x": 746,
+        "y": 662,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-hit-spikes-2": {
+      "frame": {
+        "x": 870,
+        "y": 662,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-hit-saw-11": {
+      "frame": {
+        "x": 2,
+        "y": 794,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-hit-saw-3": {
+      "frame": {
+        "x": 126,
+        "y": 794,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-hit-saw-4": {
+      "frame": {
+        "x": 250,
+        "y": 794,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-hit-saw-5": {
+      "frame": {
+        "x": 374,
+        "y": 794,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-hit-saw-7": {
+      "frame": {
+        "x": 498,
+        "y": 794,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-hit-saw-6": {
+      "frame": {
+        "x": 622,
+        "y": 794,
+        "w": 120,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 128
+      }
+    },
+    "rat-climb-13": {
+      "frame": {
+        "x": 746,
+        "y": 794,
+        "w": 96,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 112
+      }
+    },
+    "rat-climb-14": {
+      "frame": {
+        "x": 846,
+        "y": 794,
+        "w": 96,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 112
+      }
+    },
+    "rat-climb-15": {
+      "frame": {
+        "x": 2,
+        "y": 926,
+        "w": 96,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 112
+      }
+    },
+    "rat-climb-19": {
+      "frame": {
+        "x": 102,
+        "y": 926,
+        "w": 96,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 112
+      }
+    },
+    "rat-climb-20": {
+      "frame": {
+        "x": 202,
+        "y": 926,
+        "w": 96,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 112
+      }
+    },
+    "rat-climb-18": {
+      "frame": {
+        "x": 302,
+        "y": 926,
+        "w": 96,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 112
+      }
+    },
+    "rat-climb-16": {
+      "frame": {
+        "x": 402,
+        "y": 926,
+        "w": 96,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 112
+      }
+    },
+    "rat-climb-17": {
+      "frame": {
+        "x": 502,
+        "y": 926,
+        "w": 96,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 112
+      }
+    },
+    "rat-climb-5": {
+      "frame": {
+        "x": 602,
+        "y": 926,
+        "w": 96,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 112
+      }
+    },
+    "rat-climb-4": {
+      "frame": {
+        "x": 702,
+        "y": 926,
+        "w": 96,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 112
+      }
+    },
+    "rat-climb-9": {
+      "frame": {
+        "x": 802,
+        "y": 926,
+        "w": 96,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 112
+      }
+    },
+    "rat-climb-8": {
+      "frame": {
+        "x": 902,
+        "y": 926,
+        "w": 96,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 112
+      }
+    },
+    "rat-climb-7": {
+      "frame": {
+        "x": 2,
+        "y": 1042,
+        "w": 96,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 112
+      }
+    },
+    "rat-climb-6": {
+      "frame": {
+        "x": 102,
+        "y": 1042,
+        "w": 96,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 112
+      }
+    },
+    "rat-climb-1": {
+      "frame": {
+        "x": 202,
+        "y": 1042,
+        "w": 96,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 112
+      }
+    },
+    "rat-climb-0": {
+      "frame": {
+        "x": 302,
+        "y": 1042,
+        "w": 96,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 112
+      }
+    },
+    "rat-climb-12": {
+      "frame": {
+        "x": 402,
+        "y": 1042,
+        "w": 96,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 112
+      }
+    },
+    "rat-climb-10": {
+      "frame": {
+        "x": 502,
+        "y": 1042,
+        "w": 96,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 112
+      }
+    },
+    "rat-climb-3": {
+      "frame": {
+        "x": 602,
+        "y": 1042,
+        "w": 96,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 112
+      }
+    },
+    "rat-climb-2": {
+      "frame": {
+        "x": 702,
+        "y": 1042,
+        "w": 96,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 112
+      }
+    },
+    "rat-climb-11": {
+      "frame": {
+        "x": 802,
+        "y": 1042,
+        "w": 96,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 112
+      }
+    },
+    "rat-climb-23": {
+      "frame": {
+        "x": 902,
+        "y": 1042,
+        "w": 96,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 112
+      }
+    },
+    "rat-climb-21": {
+      "frame": {
+        "x": 2,
+        "y": 1158,
+        "w": 96,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 112
+      }
+    },
+    "rat-climb-22": {
+      "frame": {
+        "x": 102,
+        "y": 1158,
+        "w": 96,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 112
+      }
+    },
+    "rat-fall-0": {
+      "frame": {
+        "x": 202,
+        "y": 1158,
+        "w": 120,
+        "h": 88
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 88
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 88
+      }
+    },
+    "rat-fall-1": {
+      "frame": {
+        "x": 326,
+        "y": 1158,
+        "w": 120,
+        "h": 88
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 88
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 88
+      }
+    },
+    "rat-fall-3": {
+      "frame": {
+        "x": 450,
+        "y": 1158,
+        "w": 120,
+        "h": 88
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 88
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 88
+      }
+    },
+    "rat-fall-2": {
+      "frame": {
+        "x": 574,
+        "y": 1158,
+        "w": 120,
+        "h": 88
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 88
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 88
+      }
+    },
+    "rat-jump-3": {
+      "frame": {
+        "x": 698,
+        "y": 1158,
+        "w": 120,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 72
+      }
+    },
+    "rat-run-3": {
+      "frame": {
+        "x": 822,
+        "y": 1158,
+        "w": 120,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 72
+      }
+    },
+    "rat-jump-4": {
+      "frame": {
+        "x": 2,
+        "y": 1274,
+        "w": 120,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 72
+      }
+    },
+    "rat-run-4": {
+      "frame": {
+        "x": 126,
+        "y": 1274,
+        "w": 120,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 72
+      }
+    },
+    "rat-run-2": {
+      "frame": {
+        "x": 250,
+        "y": 1274,
+        "w": 120,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 72
+      }
+    },
+    "rat-run-6": {
+      "frame": {
+        "x": 374,
+        "y": 1274,
+        "w": 120,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 72
+      }
+    },
+    "rat-run-7": {
+      "frame": {
+        "x": 498,
+        "y": 1274,
+        "w": 120,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 72
+      }
+    },
+    "rat-jump-1": {
+      "frame": {
+        "x": 622,
+        "y": 1274,
+        "w": 120,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 72
+      }
+    },
+    "rat-jump-2": {
+      "frame": {
+        "x": 746,
+        "y": 1274,
+        "w": 120,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 72
+      }
+    },
+    "rat-run-5": {
+      "frame": {
+        "x": 870,
+        "y": 1274,
+        "w": 120,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 72
+      }
+    },
+    "rat-run-1": {
+      "frame": {
+        "x": 2,
+        "y": 1350,
+        "w": 120,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 72
+      }
+    },
+    "rat-run-0": {
+      "frame": {
+        "x": 126,
+        "y": 1350,
+        "w": 120,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 72
+      }
+    },
+    "rat-jump-0": {
+      "frame": {
+        "x": 250,
+        "y": 1350,
+        "w": 120,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 72
+      }
+    },
+    "rat-jump": {
+      "frame": {
+        "x": 374,
+        "y": 1350,
+        "w": 104,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 104,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 104,
+        "h": 52
+      }
+    },
+    "rat": {
+      "frame": {
+        "x": 482,
+        "y": 1350,
+        "w": 104,
+        "h": 45
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 104,
+        "h": 45
+      },
+      "sourceSize": {
+        "w": 104,
+        "h": 45
+      }
+    },
+    "rat-scared": {
+      "frame": {
+        "x": 590,
+        "y": 1350,
+        "w": 104,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 104,
+        "h": 42
+      },
+      "sourceSize": {
+        "w": 104,
+        "h": 42
+      }
+    }
+  },
+  "meta": {
+    "image": "pinto-atlas.png",
+    "size": {
+      "w": 1024,
+      "h": 1424
+    },
+    "scale": 1
+  }
+}
+

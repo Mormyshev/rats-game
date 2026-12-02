@@ -1,0 +1,826 @@
+{
+  "referenceGameRatScale": 0.442,
+  "headFrameCoordinates": "Top-left of the original untrimmed atlas frame, positive y downward, positive angle clockwise.",
+  "hatCoordinates": "Origin fractions refer to alpha-visible bounds (threshold 32) with no transparent padding, offset is in source rat-frame pixels in the rotated head coordinate space.",
+  "hats": [
+    {
+      "id": "cap",
+      "file": "hat-cap.png",
+      "gameWidth": 18,
+      "originX": 0.39,
+      "originY": 0.925,
+      "offsetX": 0,
+      "offsetY": 0
+    },
+    {
+      "id": "bow",
+      "file": "hat-bow.png",
+      "gameWidth": 17,
+      "originX": 0.52,
+      "originY": 0.79,
+      "offsetX": -2.2,
+      "offsetY": 0.7
+    },
+    {
+      "id": "flower",
+      "file": "hat-flower.png",
+      "gameWidth": 15,
+      "originX": 0.55,
+      "originY": 0.84,
+      "offsetX": -3.8,
+      "offsetY": 1.6
+    },
+    {
+      "id": "chef",
+      "file": "hat-chef.png",
+      "gameWidth": 17,
+      "originX": 0.5,
+      "originY": 0.96,
+      "offsetX": 0,
+      "offsetY": 0
+    },
+    {
+      "id": "helmet",
+      "file": "hat-helmet.png",
+      "gameWidth": 19,
+      "originX": 0.46,
+      "originY": 0.93,
+      "offsetX": 0,
+      "offsetY": 0
+    },
+    {
+      "id": "pirate",
+      "file": "hat-pirate.png",
+      "gameWidth": 20,
+      "originX": 0.62,
+      "originY": 0.945,
+      "offsetX": 0,
+      "offsetY": 0
+    },
+    {
+      "id": "crown",
+      "file": "hat-crown.png",
+      "gameWidth": 18,
+      "originX": 0.5,
+      "originY": 0.945,
+      "offsetX": 0,
+      "offsetY": 0
+    }
+  ],
+  "motions": [
+    {
+      "id": "run",
+      "file": "rat-animation/rat-run.png",
+      "frameWidth": 120,
+      "frameHeight": 72,
+      "columns": 8,
+      "frameCount": 8,
+      "anchors": [
+        {
+          "x": 88.4,
+          "y": 35.8,
+          "angle": 1,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 88.6,
+          "y": 32.5,
+          "angle": 0,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 88.2,
+          "y": 30.5,
+          "angle": -2,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 88.3,
+          "y": 31.6,
+          "angle": -1,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 88.9,
+          "y": 28.8,
+          "angle": -4,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 88.7,
+          "y": 27.8,
+          "angle": -1,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 88.2,
+          "y": 32.2,
+          "angle": 2,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 88.4,
+          "y": 34.2,
+          "angle": 2,
+          "scale": 1,
+          "alpha": 1
+        }
+      ]
+    },
+    {
+      "id": "jump",
+      "file": "rat-animation/rat-jump.png",
+      "frameWidth": 120,
+      "frameHeight": 72,
+      "columns": 5,
+      "frameCount": 5,
+      "anchors": [
+        {
+          "x": 88.6,
+          "y": 24,
+          "angle": -9,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 88.2,
+          "y": 18.5,
+          "angle": -12,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 88.8,
+          "y": 22.3,
+          "angle": -2,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 90.1,
+          "y": 32.3,
+          "angle": 13,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 88.9,
+          "y": 38,
+          "angle": 2,
+          "scale": 1,
+          "alpha": 1
+        }
+      ]
+    },
+    {
+      "id": "fall",
+      "file": "rat-animation/rat-fall.png",
+      "frameWidth": 120,
+      "frameHeight": 88,
+      "columns": 4,
+      "frameCount": 4,
+      "anchors": [
+        {
+          "x": 87.6,
+          "y": 49.4,
+          "angle": 14,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 91,
+          "y": 53.6,
+          "angle": 28,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 88.5,
+          "y": 50.5,
+          "angle": 10,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 88.8,
+          "y": 61.3,
+          "angle": 1,
+          "scale": 1,
+          "alpha": 1
+        }
+      ]
+    },
+    {
+      "id": "shaft",
+      "file": "rat-animation/rat-fall-cinematic.png",
+      "frameWidth": 120,
+      "frameHeight": 128,
+      "columns": 6,
+      "frameCount": 30,
+      "anchors": [
+        {
+          "x": 82.83,
+          "y": 61.86,
+          "angle": 6,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 82.54,
+          "y": 62.18,
+          "angle": 5.25,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 82.71,
+          "y": 63.87,
+          "angle": 8.14,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 83.04,
+          "y": 66.56,
+          "angle": 13.89,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 83.17,
+          "y": 69.86,
+          "angle": 21.51,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 82.92,
+          "y": 73.33,
+          "angle": 29.98,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 82.34,
+          "y": 76.61,
+          "angle": 38.45,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 81.57,
+          "y": 79.48,
+          "angle": 46.27,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 80.87,
+          "y": 81.72,
+          "angle": 52.75,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 80.56,
+          "y": 83.07,
+          "angle": 57,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 80.56,
+          "y": 83.07,
+          "angle": 57,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 80.54,
+          "y": 83.92,
+          "angle": 60.08,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 80.49,
+          "y": 84.59,
+          "angle": 62.55,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 80.45,
+          "y": 84.96,
+          "angle": 63.92,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 80.45,
+          "y": 84.96,
+          "angle": 63.92,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 80.49,
+          "y": 84.59,
+          "angle": 62.55,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 80.54,
+          "y": 83.92,
+          "angle": 60.08,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 80.56,
+          "y": 83.07,
+          "angle": 57,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 80.54,
+          "y": 82.21,
+          "angle": 53.92,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 80.49,
+          "y": 81.52,
+          "angle": 51.45,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 80.45,
+          "y": 81.14,
+          "angle": 50.08,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 80.45,
+          "y": 81.14,
+          "angle": 50.08,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 80.49,
+          "y": 81.52,
+          "angle": 51.45,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 80.54,
+          "y": 82.21,
+          "angle": 53.92,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 80.56,
+          "y": 83.07,
+          "angle": 57,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 80.68,
+          "y": 82.99,
+          "angle": 56.9,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 80.96,
+          "y": 82.79,
+          "angle": 56.65,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 81.29,
+          "y": 82.56,
+          "angle": 56.35,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 81.56,
+          "y": 82.36,
+          "angle": 56.1,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 81.68,
+          "y": 82.27,
+          "angle": 56,
+          "scale": 1,
+          "alpha": 1
+        }
+      ]
+    },
+    {
+      "id": "climb",
+      "file": "rat-animation/rat-climb.png",
+      "frameWidth": 96,
+      "frameHeight": 112,
+      "columns": 6,
+      "frameCount": 24,
+      "anchors": [
+        {
+          "x": 50.38,
+          "y": 14.55,
+          "angle": -49.8,
+          "scale": 0.88,
+          "alpha": 1
+        },
+        {
+          "x": 51.85,
+          "y": 14.19,
+          "angle": -48.37,
+          "scale": 0.88,
+          "alpha": 1
+        },
+        {
+          "x": 52.84,
+          "y": 13.67,
+          "angle": -47.64,
+          "scale": 0.88,
+          "alpha": 1
+        },
+        {
+          "x": 53.06,
+          "y": 13.13,
+          "angle": -47.82,
+          "scale": 0.88,
+          "alpha": 1
+        },
+        {
+          "x": 52.46,
+          "y": 12.7,
+          "angle": -48.85,
+          "scale": 0.88,
+          "alpha": 1
+        },
+        {
+          "x": 51.2,
+          "y": 12.52,
+          "angle": -50.45,
+          "scale": 0.88,
+          "alpha": 1
+        },
+        {
+          "x": 49.62,
+          "y": 12.66,
+          "angle": -52.2,
+          "scale": 0.88,
+          "alpha": 1
+        },
+        {
+          "x": 48.14,
+          "y": 13.08,
+          "angle": -53.63,
+          "scale": 0.88,
+          "alpha": 1
+        },
+        {
+          "x": 47.16,
+          "y": 13.63,
+          "angle": -54.36,
+          "scale": 0.88,
+          "alpha": 1
+        },
+        {
+          "x": 46.94,
+          "y": 14.17,
+          "angle": -54.18,
+          "scale": 0.88,
+          "alpha": 1
+        },
+        {
+          "x": 47.53,
+          "y": 14.54,
+          "angle": -53.15,
+          "scale": 0.88,
+          "alpha": 1
+        },
+        {
+          "x": 48.79,
+          "y": 14.68,
+          "angle": -51.55,
+          "scale": 0.88,
+          "alpha": 1
+        },
+        {
+          "x": 50.38,
+          "y": 14.55,
+          "angle": -49.8,
+          "scale": 0.88,
+          "alpha": 1
+        },
+        {
+          "x": 51.85,
+          "y": 14.19,
+          "angle": -48.37,
+          "scale": 0.88,
+          "alpha": 1
+        },
+        {
+          "x": 52.84,
+          "y": 13.67,
+          "angle": -47.64,
+          "scale": 0.88,
+          "alpha": 1
+        },
+        {
+          "x": 53.06,
+          "y": 13.13,
+          "angle": -47.82,
+          "scale": 0.88,
+          "alpha": 1
+        },
+        {
+          "x": 52.46,
+          "y": 12.7,
+          "angle": -48.85,
+          "scale": 0.88,
+          "alpha": 1
+        },
+        {
+          "x": 51.2,
+          "y": 12.52,
+          "angle": -50.45,
+          "scale": 0.88,
+          "alpha": 1
+        },
+        {
+          "x": 49.62,
+          "y": 12.66,
+          "angle": -52.2,
+          "scale": 0.88,
+          "alpha": 1
+        },
+        {
+          "x": 48.14,
+          "y": 13.08,
+          "angle": -53.63,
+          "scale": 0.88,
+          "alpha": 1
+        },
+        {
+          "x": 47.16,
+          "y": 13.63,
+          "angle": -54.36,
+          "scale": 0.88,
+          "alpha": 1
+        },
+        {
+          "x": 46.94,
+          "y": 14.17,
+          "angle": -54.18,
+          "scale": 0.88,
+          "alpha": 1
+        },
+        {
+          "x": 47.53,
+          "y": 14.54,
+          "angle": -53.15,
+          "scale": 0.88,
+          "alpha": 1
+        },
+        {
+          "x": 48.79,
+          "y": 14.68,
+          "angle": -51.55,
+          "scale": 0.88,
+          "alpha": 1
+        }
+      ]
+    },
+    {
+      "id": "hitSpikes",
+      "file": "rat-animation/rat-hit-spikes.png",
+      "frameWidth": 120,
+      "frameHeight": 128,
+      "columns": 12,
+      "frameCount": 12,
+      "anchors": [
+        {
+          "x": 80.51,
+          "y": 52.39,
+          "angle": -8,
+          "scale": 0.9593,
+          "alpha": 1
+        },
+        {
+          "x": 78.47,
+          "y": 43.62,
+          "angle": -10.88,
+          "scale": 0.9783,
+          "alpha": 1
+        },
+        {
+          "x": 74.56,
+          "y": 34.44,
+          "angle": -17.25,
+          "scale": 0.9992,
+          "alpha": 1
+        },
+        {
+          "x": 71.06,
+          "y": 29.02,
+          "angle": -23.75,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 69.17,
+          "y": 26.75,
+          "angle": -26.98,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 68.88,
+          "y": 27.82,
+          "angle": -27,
+          "scale": 0.9888,
+          "alpha": 1
+        },
+        {
+          "x": 68.58,
+          "y": 31.62,
+          "angle": -27,
+          "scale": 0.9614,
+          "alpha": 0.9767
+        },
+        {
+          "x": 68.85,
+          "y": 37.74,
+          "angle": -25.87,
+          "scale": 0.9243,
+          "alpha": 0.8174
+        },
+        {
+          "x": 69.76,
+          "y": 46.17,
+          "angle": -23.38,
+          "scale": 0.8841,
+          "alpha": 0.568
+        },
+        {
+          "x": 70.9,
+          "y": 52.83,
+          "angle": -20.45,
+          "scale": 0.8473,
+          "alpha": 0.3005
+        },
+        {
+          "x": 71.96,
+          "y": 57.07,
+          "angle": -18.02,
+          "scale": 0.8204,
+          "alpha": 0.0872
+        },
+        {
+          "x": 72.74,
+          "y": 58.97,
+          "angle": -17,
+          "scale": 0.81,
+          "alpha": 0
+        }
+      ]
+    },
+    {
+      "id": "hitSaw",
+      "file": "rat-animation/rat-hit-saw.png",
+      "frameWidth": 120,
+      "frameHeight": 128,
+      "columns": 12,
+      "frameCount": 12,
+      "anchors": [
+        {
+          "x": 79.98,
+          "y": 63.05,
+          "angle": 26,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 80.82,
+          "y": 59.69,
+          "angle": 28.96,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 82.84,
+          "y": 58.86,
+          "angle": 37.07,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 85.02,
+          "y": 60.8,
+          "angle": 49.19,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 86.34,
+          "y": 65.34,
+          "angle": 64.17,
+          "scale": 1,
+          "alpha": 1
+        },
+        {
+          "x": 85.77,
+          "y": 71.59,
+          "angle": 80.86,
+          "scale": 0.9858,
+          "alpha": 1
+        },
+        {
+          "x": 83.26,
+          "y": 78.17,
+          "angle": 98.14,
+          "scale": 0.9512,
+          "alpha": 0.9851
+        },
+        {
+          "x": 79.7,
+          "y": 84.03,
+          "angle": 114.83,
+          "scale": 0.9044,
+          "alpha": 0.8348
+        },
+        {
+          "x": 76.11,
+          "y": 89.08,
+          "angle": 129.81,
+          "scale": 0.8536,
+          "alpha": 0.5845
+        },
+        {
+          "x": 73.19,
+          "y": 92.63,
+          "angle": 141.93,
+          "scale": 0.8071,
+          "alpha": 0.3109
+        },
+        {
+          "x": 71.09,
+          "y": 95.01,
+          "angle": 150.04,
+          "scale": 0.7732,
+          "alpha": 0.0905
+        },
+        {
+          "x": 70.29,
+          "y": 96.22,
+          "angle": 153,
+          "scale": 0.76,
+          "alpha": 0
+        }
+      ]
+    },
+    {
+      "id": "scared",
+      "file": "rat-scared.png",
+      "sourceKind": "atlasFrame",
+      "atlasFrame": "rat-scared",
+      "frameWidth": 104,
+      "frameHeight": 42,
+      "columns": 1,
+      "frameCount": 1,
+      "anchors": [
+        {
+          "x": 80.2,
+          "y": 8,
+          "angle": 2,
+          "scale": 1,
+          "alpha": 1
+        }
+      ]
+    }
+  ]
+}
