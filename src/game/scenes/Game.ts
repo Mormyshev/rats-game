@@ -61,6 +61,7 @@ import {
 } from '../theme';
 import { createButton, onKey } from '../widgets';
 import { worldPoint } from '../view-scale';
+import { betweenLevels, gameplay } from '../yandex';
 
 const LONG_PRESS_MS = 450;
 /** Width of the win panel: wide enough that its corner mice and top leaves clear the content. */
@@ -448,6 +449,9 @@ export class Game extends Phaser.Scene {
         onKey(this, 'SPACE', unlessPanel(() => this.startOrSpeed()));
         onKey(this, 'F', unlessPanel(() => this.toggleSpeed()));
 
+        // Placing pieces and watching the run is play; the result panel and other screens are not.
+        gameplay(true);
+        this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => gameplay(false));
         EventBus.emit('current-scene-ready', this);
     }
 
@@ -877,6 +881,7 @@ export class Game extends Phaser.Scene {
 
         if (this.world.finished && !this.frozen) {
             this.frozen = true;
+            gameplay(false);
             this.freezeT = 0;
             if (!this.editorTest) this.recordResult();
             if (this.world.finished === 'win') {
@@ -1361,17 +1366,18 @@ export class Game extends Phaser.Scene {
             buttons.push({
                 label: 'Дальше',
                 fill: true,
-                fn: () => {
+                fn: () => betweenLevels(() => {
                     this.registry.set('levelId', next.id);
                     this.registry.set('zoneId', next.zone);
                     this.scene.start('Game');
-                },
+                }),
             });
         }
-        buttons.push({ label: 'Ещё раз', fn: () => this.scene.restart() });
+        // Leaving a result is a pause between levels: the platform may show its ad there.
+        buttons.push({ label: 'Ещё раз', fn: () => betweenLevels(() => this.scene.restart()) });
         buttons.push({
             label: this.editorTest ? 'В конструктор' : 'К уровням',
-            fn: () => this.scene.start(this.editorTest ? 'Editor' : 'LevelSelect'),
+            fn: () => betweenLevels(() => this.scene.start(this.editorTest ? 'Editor' : 'LevelSelect')),
         });
 
         const gap = 14;

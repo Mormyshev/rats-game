@@ -9,6 +9,7 @@
  */
 import { FURS, type FurId } from './fur';
 import type { TrapKey } from './trap-scenes';
+import { saveToCloud } from './yandex';
 
 const KEY = 'rats.wallet.v1';
 
@@ -84,6 +85,7 @@ function save(data: WalletData) {
     } catch {
         return;
     }
+    saveToCloud();
 }
 
 /** Cheese: ten for each star, five for each trap in the book, plus achievement rewards, minus what was spent. */
@@ -128,10 +130,6 @@ export function openedByPurchase(zoneId: number): boolean {
     return load().opened.includes(zoneId);
 }
 
-/**
- * Called by the payment integration once a purchase is confirmed by the store. There is no
- * payment provider in this build yet; nothing in the game calls this on its own.
- */
 /** The fur colour the rats wear (cream unless chosen). */
 export function wornFur(): FurId {
     const fur = load().fur;
@@ -166,6 +164,7 @@ export function chefBonus(newStars: number): number {
     return extra;
 }
 
+/** The supporter pack is paid for (bought now, or restored by the platform on launch). */
 export function grantSupporter() {
     const data = load();
     if (data.supporter) return;

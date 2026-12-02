@@ -7,6 +7,7 @@ import { play as playSound, playMusic } from '../sfx';
 import { openSoundPanel } from '../sound-panel';
 import { DISPLAY, GOLD_HEX, H, MUTED_HEX, W } from '../theme';
 import { createButton, onKey } from '../widgets';
+import { gameReady } from '../yandex';
 
 const GAME_TITLE = 'ХВОСТАТЫЙ МАРШРУТ';
 
@@ -76,6 +77,8 @@ export class MainMenu extends Phaser.Scene {
         onKey(this, 'ENTER', play);
         onKey(this, 'SPACE', play);
 
+        // The menu can be used now: the platform may take its loading screen away.
+        gameReady();
         EventBus.emit('current-scene-ready', this);
     }
 

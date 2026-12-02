@@ -11,7 +11,8 @@
     "check": "node scripts/run.mjs check-levels",
     "report": "node scripts/run.mjs chapter-report",
     "solve": "node scripts/run.mjs solve",
-    "trace": "node scripts/run.mjs trace"
+    "trace": "node scripts/run.mjs trace",
+    "build:yandex": "vite build --config vite/config.prod.mjs && node scripts/zip-dist.mjs"
   },
   "engines": {
     "node": ">=20"

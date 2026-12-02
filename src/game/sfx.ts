@@ -55,6 +55,8 @@ const ROOT = 60;
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
+/** What is holding the sound right now: a hidden tab, an ad, the platform's pause. */
+const audioHolds = new Set<string>();
 let fx: GainNode | null = null;
 let ambienceGain: GainNode | null = null;
 let ambience: AudioBufferSourceNode | null = null;
@@ -156,7 +158,7 @@ function playSample(buffer: AudioBuffer | null, volume: number, fade = 0) {
     if (muted || !buffer) return;
     const context = audio();
     if (!context || !fx) return;
-    if (context.state === 'suspended') void context.resume();
+    if (context.state === 'suspended' && audioHolds.size === 0) void context.resume();
     const t = context.currentTime + 0.005;
     const source = context.createBufferSource();
     source.buffer = buffer;
@@ -249,19 +251,36 @@ function playGust() {
     if (muted) return;
     const context = audio();
     if (!context || !fx) return;
-    if (context.state === 'suspended') void context.resume();
+    if (context.state === 'suspended' && audioHolds.size === 0) void context.resume();
     gust(context, fx, context.currentTime + 0.005);
+}
+
+/**
+ * Stops all sound while something outside the game holds it (`on`), and lets it play again once
+ * nothing does. The whole audio graph is suspended, so music, crickets and notes stop together.
+ */
+export function holdAudio(reason: string, on: boolean) {
+    if (on) audioHolds.add(reason);
+    else audioHolds.delete(reason);
+    const context = ctx;
+    if (!context) return;
+    if (audioHolds.size > 0) void context.suspend().catch(() => undefined);
+    else unlockAudio();
 }
 
 /** Browsers keep audio silent until the first click or key press; this wakes it up. */
 export function unlockAudio() {
     const context = audio();
     if (!context) return;
+    if (audioHolds.size > 0) {
+        void context.suspend().catch(() => undefined);
+        return;
+    }
     if (context.state === 'suspended') {
         void context.resume().then(() => {
             startAmbience();
             resumeMusic();
-        });
+        }).catch(() => undefined);
     }
     startAmbience();
     resumeMusic();
@@ -592,7 +611,7 @@ function perform(voice: Voice) {
     const context = audio();
     const out = fx;
     if (!context || !out) return;
-    if (context.state === 'suspended') void context.resume();
+    if (context.state === 'suspended' && audioHolds.size === 0) void context.resume();
     const t = context.currentTime + 0.005;
     voice(
         (midi, at = 0, vel = 1) => marimba(context, out, midi, t + at, vel),

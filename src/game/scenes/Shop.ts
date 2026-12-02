@@ -9,10 +9,11 @@ import type { StarMap } from '../progress';
 import { play, playMusic } from '../sfx';
 import { DISPLAY, FONT, GOLD, GOLD_HEX, H, MUTED_HEX, W, WHITE_HEX } from '../theme';
 import {
-    ACHIEVEMENTS, buyHat, cheese, equippedHat, furOpen, HATS, isSupporter, ownedHats, SUPPORTER_PERKS, wearFur, wearHat, wornFur,
+    ACHIEVEMENTS, buyHat, cheese, equippedHat, furOpen, grantSupporter, HATS, isSupporter, ownedHats, SUPPORTER_PERKS, wearFur, wearHat, wornFur,
     type Hat, type HatId,
 } from '../wallet';
 import { createButton, onKey, type ButtonHandle } from '../widgets';
+import { buySupporter, onYandex } from '../yandex';
 
 /** The grid on the left and the card of the chosen item on the right. */
 const GRID_X = 420;
@@ -280,9 +281,18 @@ export class Shop extends Phaser.Scene {
 
     private support() {
         if (isSupporter()) return;
-        // Payment is not connected in this build: the store version calls grantSupporter() on a confirmed purchase.
-        this.message.setText('Оплата появится в версии для магазина');
         play('ui-select');
+        // On Yandex Games the pack is bought through the platform; elsewhere there is no payment.
+        if (!onYandex()) {
+            this.message.setText('Оплата появится в версии для магазина');
+            return;
+        }
+        void buySupporter().then((paid) => {
+            if (!this.scene.isActive()) return;
+            if (paid) grantSupporter();
+            this.message.setText(paid ? 'Спасибо за поддержку!' : 'Покупка не прошла');
+            this.refresh();
+        });
     }
 }
 

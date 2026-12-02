@@ -1,3 +1,5 @@
+import { saveToCloud } from './yandex';
+
 const PROGRESS_KEY = 'rats.progress.v2';
 
 /** Best stars (1–3) per campaign level id. A level with an entry has been won. */
@@ -26,6 +28,7 @@ export function saveStars(stars: StarMap) {
     } catch {
         return;
     }
+    saveToCloud();
 }
 
 /** ★ for the win, ★ for no hints, ★ for no hints and no lost run before it. */
