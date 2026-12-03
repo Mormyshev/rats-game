@@ -27,6 +27,11 @@ const MOTIONS: Array<[RegExp, string]> = [
     [/^rat-hit-spikes-(\d+)$/, 'hitSpikes'],
     [/^rat-hit-saw-(\d+)$/, 'hitSaw'],
     [/^rat-scared()$/, 'scared'],
+    [/^rat-wait-(\d+)$/, 'wait'],
+    [/^rat-sniff-(\d+)$/, 'sniff'],
+    [/^rat-nibble-(\d+)$/, 'nibble'],
+    [/^rat-glide-(\d+)$/, 'glide'],
+    [/^rat-yawn-(\d+)$/, 'yawn'],
 ];
 
 function headAnchor(frame: string): Anchor | null {

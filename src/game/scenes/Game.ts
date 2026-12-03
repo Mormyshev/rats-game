@@ -2,6 +2,8 @@ import * as Phaser from 'phaser';
 import { drawGlowPath, drawSlideMark, drawStar, goalCages } from '../art';
 import { addBackground, addFrame, ATLAS, lookBackground, LOOKS, useLook } from '../assets';
 import { addPieceIcon, animRef, BoardView, CAGE_DOOR_FRAMES, CAGE_ENTRY_MS, rampSurface, springStandHeight } from '../board-view';
+import { clamp01, outBack } from '../motion';
+import { PieceJuice } from '../piece-juice';
 import { EventBus } from '../EventBus';
 import { getLevel, nextLevel, ZONES } from '../levels';
 import { draftFromLevel, saveCurrent } from '../workshop';
@@ -26,6 +28,7 @@ import {
     Tool,
     traceLadderExits,
     SIM_STEP_MS,
+    SLAB_HANG,
     WALK_MS,
     World,
     type Dir,
@@ -46,7 +49,7 @@ import type { TrapKey } from '../trap-scenes';
 import { levelsIn } from '../levels';
 import { lookTile, type TrapEvent, type TrapEventKind } from '../traps';
 import type { LevelDef } from '../levels';
-import { play, playMusic, playSaved, playStep, playWin, toggleMuted, type Sfx } from '../sfx';
+import { play, playMusic, playPiece, playSaved, playStep, playWin, toggleMuted, type Sfx } from '../sfx';
 import { openSoundPanel } from '../sound-panel';
 import {
     COLS,
@@ -100,7 +103,7 @@ type PieceSheet = keyof typeof PIECE_SHEETS | 'catapult';
  * eaten), which holds its last frame.
  */
 const LIVE_PIECES = {
-    umbrella: { idle: 'umbrella-idle', idleFrames: 8, idleMs: 100, used: 'umbrella-take', usedFrames: 8, usedMs: 42 },
+    umbrella: { idle: 'umbrella-open', idleFrames: 1, idleMs: 100, used: 'umbrella-fold', usedFrames: 8, usedMs: 30 },
     hourglass: { idle: 'hourglass-idle', idleFrames: 8, idleMs: 100, used: 'hourglass-flip', usedFrames: 16, usedMs: HOURGLASS_MS / 16 },
     cheese: { idle: 'cheese-smell', idleFrames: 12, idleMs: 90, used: 'cheese-bite', usedFrames: 8, usedMs: 70 },
 } as const;
@@ -108,12 +111,25 @@ const LIVE_PIECES = {
 const CHEESE_BITES = 3;
 /** Rat poses at the new pieces (120x72 like the run): waiting at the hourglass, sniffing, nibbling. */
 const WAIT_FRAME_MS = 100;
+/** The yawn's 12 frames fit in the hourglass's second. */
+const YAWN_FRAME_MS = 80;
 const NIBBLE_FRAME_MS = 80;
 /** The glide sheet: 0-2 the umbrella opens, 3-8 the drifting loop; the body sits at 96,132 of 192. */
 const GLIDE_OPEN = 3;
 const GLIDE_LOOP = 6;
 const GLIDE_FRAME_MS = 70;
 const GLIDE_PIVOT = 132 / 192;
+/**
+ * Under the open umbrella the whole glide picture hangs from the canopy's tip (127,13 of 192) and
+ * swings like a pendulum, drifting a little in the air; the canopy pops open with a spring.
+ */
+const GLIDE_HANG = { x: 127 / 192, y: 13 / 192 };
+const GLIDE_POP_MS = 260;
+/** A taken umbrella leaves the holder empty this long, then a new one grows up out of it. */
+const UMBRELLA_EMPTY_MS = 520;
+const UMBRELLA_GROW_MS = 420;
+/** The umbrella flying onto the back settles there over this part of its flight. */
+const UMBRELLA_SETTLE = { from: 220, ms: 160 };
 /** Height of a rat's body above its feet (the glide sheet is pinned there, like the shaft fall). */
 const RAT_BODY = 13;
 /** Effect sheets: frames, and the size drawn (game pixels across the whole cell of the sheet). */
@@ -170,7 +186,7 @@ const TRAP_SOUND: Partial<Record<TrapEventKind, Sfx>> = {
     bridge: 'hint', trapdoor: 'slab', 'loose-wobble': 'tick', 'loose-land': 'slab', snare: 'slab', 'snare-safe': 'slab',
     turn: 'flip', slip: 'tick', web: 'squeak', 'pipe-in': 'place-light', 'pipe-out': 'flip', gust: 'fan', clone: 'hint',
     domino: 'tick', 'domino-land': 'slab', sneak: 'squeak', 'scales-up': 'place-wood', 'scales-down': 'slab',
-    magnet: 'tick', 'magnet-drop': 'slab', rocks: 'slab', eat: 'place-light', crow: 'flip', 'soft-landing': 'place-wood',
+    magnet: 'tick', 'magnet-drop': 'slab', rocks: 'slab', eat: 'place-light', crow: 'flip',
     creak: 'tick', 'rusty-break': 'slab', 'cage-shut': 'slab',
 };
 
@@ -206,6 +222,8 @@ export class Game extends Phaser.Scene {
     private world!: World;
     private view!: BoardView;
     private fx!: Phaser.GameObjects.Graphics;
+    /** The pieces' little bits of life: wobbles, swings and bits of dust, straw, crumbs and feathers. */
+    private juice!: PieceJuice;
     private slots = new Map<Tool, { normal: Phaser.GameObjects.NineSlice; active: Phaser.GameObjects.NineSlice; icon: Phaser.GameObjects.Image[] }>();
     private actions = new Map<string, { normal: Phaser.GameObjects.NineSlice; hover: Phaser.GameObjects.NineSlice; primary?: Phaser.GameObjects.NineSlice }>();
     private hint!: Phaser.GameObjects.Text;
@@ -233,7 +251,7 @@ export class Game extends Phaser.Scene {
     private hintsShown = 0;
     private notice: { text: string; until: number } | null = null;
     private earned: Earned | null = null;
-    private slabSeen: Array<{ top: number; movedAt: number; landed: boolean }> = [];
+    private slabSeen: Array<{ top: number; movedAt: number; landed: boolean; snapped: boolean }> = [];
     private exitCache = new Map<string, Map<string, Set<Dir>>>();
     /** World time at which each spring cell's push animation starts, keyed `"c,r"`. */
     private springPush = new Map<string, number>();
@@ -253,6 +271,10 @@ export class Game extends Phaser.Scene {
     private ratDirs = new Map<number, Dir>();
     /** World time each rat's glide began, while it drifts under its umbrella. */
     private glideAt = new Map<number, number>();
+    /** World time each rat's last glide ended: its umbrella folds away over the shoulder. */
+    private glideEnd = new Map<number, number>();
+    /** Where and when each rat now carrying an umbrella took it, for its flight onto the back. */
+    private umbrellaTook = new Map<number, { at: number; c: number; r: number }>();
     private savedSeen = new Set<number>();
     /** World time the cage door started to shut on a win; null before. */
     private doorCloseAt: number | null = null;
@@ -271,6 +293,10 @@ export class Game extends Phaser.Scene {
     private dust: Array<{ x: number; y: number; at: number }> = [];
     /** The last paw contact heard for each rat, so each one ticks once. */
     private stepKeys = new Map<number, string>();
+    /** When each rat's current stop at the hourglass or the cheese began, to sound it once. */
+    private busySeen = new Map<number, number>();
+    /** The step onto a plank each rat last knocked, so each step knocks once. */
+    private plankKeys = new Map<number, string>();
     private cinema!: RatCinema;
     private decor!: DecorView;
     private trapView: TrapView | null = null;
@@ -321,6 +347,8 @@ export class Game extends Phaser.Scene {
         this.effects = [];
         this.ratDirs = new Map();
         this.glideAt = new Map();
+        this.glideEnd = new Map();
+        this.umbrellaTook = new Map();
         this.savedSeen = new Set();
         this.doorCloseAt = null;
         this.ratMoves = new Map();
@@ -360,7 +388,10 @@ export class Game extends Phaser.Scene {
         this.hatLayer = this.add.graphics().setDepth(4.05);
         this.hat = equippedHat();
         this.stepKeys = new Map();
+        this.busySeen = new Map();
+        this.plankKeys = new Map();
         this.fx = this.add.graphics().setDepth(2.5);
+        this.juice = new PieceJuice(this);
         this.slots.clear();
         this.actions.clear();
         addFrame(this, 'card', W / 2, 688, W - 8, 62).setDepth(5);
@@ -504,6 +535,7 @@ export class Game extends Phaser.Scene {
         const result = handleCell(this.world, c, r, this.tool, button);
         if (result === 'placed') {
             play(placeSound(this.tool));
+            if (this.tool === 'lantern') playPiece('lantern');
             this.effect('fx-place', ORIGIN_X + c * TILE + TILE / 2, ORIGIN_Y + (r + 1) * TILE, 1);
         }
         if (result === 'flipped') {
@@ -526,7 +558,7 @@ export class Game extends Phaser.Scene {
     }
 
     /** The sheet frame a piece shows now, or undefined for its still picture. */
-    private pieceFrame(c: number, r: number): { frame: string; mirror?: boolean } | undefined {
+    private pieceFrame(c: number, r: number): { frame: string; mirror?: boolean; grow?: number } | undefined {
         const key = `${c},${r}`;
         const anim = this.pieceAnims.get(key);
         if (!anim) return this.liveFrame(c, r);
@@ -541,7 +573,7 @@ export class Game extends Phaser.Scene {
     }
 
     /** The umbrella, hourglass and cheese: waiting loop, or the one-off of being used (LIVE_PIECES). */
-    private liveFrame(c: number, r: number): { frame: string } | undefined {
+    private liveFrame(c: number, r: number): { frame: string; grow?: number } | undefined {
         const kind = this.world.items[r]?.[c]?.kind;
         if (kind !== 'umbrella' && kind !== 'hourglass' && kind !== 'cheese') return undefined;
         const live = LIVE_PIECES[kind];
@@ -549,11 +581,9 @@ export class Game extends Phaser.Scene {
         const used = this.world.used.get(`${c},${r}`);
         const since = used ? this.world.time - used.at : Infinity;
         if (kind === 'umbrella') {
-            // Pulled out of the stand, then a fresh one rises into it: the take played back.
-            const out = Math.floor(since / live.usedMs);
-            if (out < live.usedFrames) return { frame: `${live.used}-${out}` };
-            if (out < live.usedFrames * 2) return { frame: `${live.used}-${live.usedFrames * 2 - 1 - out}` };
-            return idle;
+            // Taken: the holder stands empty a moment, then a new umbrella grows up out of it.
+            if (since < UMBRELLA_EMPTY_MS) return { ...idle, grow: 0 };
+            return { ...idle, grow: since < UMBRELLA_EMPTY_MS + UMBRELLA_GROW_MS ? outBack((since - UMBRELLA_EMPTY_MS) / UMBRELLA_GROW_MS) : 1 };
         }
         if (kind === 'cheese') {
             // Smaller with every bite (frames 1-3 of the bite sheet); its smell stays while it lasts.
@@ -576,27 +606,73 @@ export class Game extends Phaser.Scene {
         const busy = rat.busy;
         if (!busy || rat.moving || rat.saved || rat.died) return undefined;
         const since = this.world.time - busy.at;
-        if (busy.what === 'wait') return `rat-wait-${Math.floor(since / WAIT_FRAME_MS) % 8}`;
+        if (busy.what === 'wait') {
+            // Every third stop or so the rat yawns instead (frame 0 and 11 are the wait's frame 0).
+            const yawns = (rat.id * 7 + Math.floor(busy.at / 997)) % 3 === 0 && this.textures.get(ATLAS).has('rat-yawn-11');
+            if (yawns) return `rat-yawn-${Math.min(11, Math.floor(since / YAWN_FRAME_MS))}`;
+            return `rat-wait-${Math.floor(since / WAIT_FRAME_MS) % 8}`;
+        }
         if (busy.what === 'sniff') return `rat-sniff-${Math.min(7, Math.floor((since / SNIFF_MS) * 8))}`;
         return `rat-nibble-${Math.floor(since / NIBBLE_FRAME_MS) % 8}`;
+    }
+
+    /** The umbrella a rat has: flying onto its back, carried there, or folding away after a glide. */
+    private drawUmbrellaOn(rat: Rat, body: { x: number; y: number }) {
+        if (!rat.umbrella) {
+            this.umbrellaTook.delete(rat.id);
+            return;
+        }
+        let took = this.umbrellaTook.get(rat.id);
+        if (!took) {
+            // The holder it came from is the umbrella used just now nearest the rat.
+            let best: { at: number; c: number; r: number } | undefined;
+            for (const [key, use] of this.world.used) {
+                const [c, r] = key.split(',').map(Number);
+                if (this.world.items[r]?.[c]?.kind !== 'umbrella' || this.world.time - use.at > 120) continue;
+                if (!best || Math.abs(c - rat.c) + Math.abs(r - rat.r) < Math.abs(best.c - rat.c) + Math.abs(best.r - rat.r)) best = { at: use.at, c, r };
+            }
+            took = best ?? { at: -Infinity, c: rat.c, r: rat.r };
+            this.umbrellaTook.set(rat.id, took);
+        }
+        const since = this.world.time - took.at;
+        const back = { x: body.x - rat.dir * 3, y: body.y - 5 };
+        this.view.drawUmbrellaFlight(took.c, took.r, back.x, back.y, rat.dir, since);
+        if (since >= UMBRELLA_SETTLE.from) this.view.drawCarried(body.x, body.y, rat.dir, clamp01((since - UMBRELLA_SETTLE.from) / UMBRELLA_SETTLE.ms), ratProgress(rat).c);
     }
 
     /** A rat drifting down under its open umbrella: true when drawn here. */
     private drawGlide(rat: Rat): boolean {
         const gliding = rat.moving && rat.kind === 'fall' && rat.glided && !rat.saved && !rat.died;
         if (!gliding) {
+            if (this.glideAt.has(rat.id) && !rat.saved && !rat.died) {
+                this.glideEnd.set(rat.id, this.world.time);
+                playPiece('umbrella-fold');
+            }
             this.glideAt.delete(rat.id);
             return false;
         }
         if (!this.textures.get(ATLAS).has('rat-glide-0')) return false;
         const start = this.glideAt.get(rat.id) ?? this.world.time;
+        if (!this.glideAt.has(rat.id)) playPiece('umbrella-open');
         this.glideAt.set(rat.id, start);
-        const step = Math.floor((this.world.time - start) / GLIDE_FRAME_MS);
+        const since = this.world.time - start;
+        const step = Math.floor(since / GLIDE_FRAME_MS);
         const index = step < GLIDE_OPEN ? step : GLIDE_OPEN + ((step - GLIDE_OPEN) % GLIDE_LOOP);
         const p = ratProgress(rat);
         const x = ORIGIN_X + p.c * TILE + TILE / 2;
         const feet = ORIGIN_Y + (p.r + 1) * TILE - 1;
-        this.view.drawRatFrame(`rat-glide-${index}`, x, feet - RAT_BODY, rat.dir === -1, 1, GLIDE_PIVOT);
+        // The swing builds up after the canopy opens, a slow sway with a little quicker wobble on it.
+        const s = since / 1000;
+        const settle = clamp01(since / 500);
+        const swing = settle * (0.16 * Math.sin(s * 4.1) + 0.04 * Math.sin(s * 9.3 + 1));
+        const drift = 5 * Math.sin(s * 2.3) * settle;
+        const pop = 0.75 + 0.25 * outBack(since / GLIDE_POP_MS);
+        const breathe = 1 + 0.02 * Math.sin(s * 5.2);
+        const flip = rat.dir === -1;
+        const size = 192 * 0.42;
+        const hangX = x + (flip ? -1 : 1) * (GLIDE_HANG.x - 0.5) * size + drift;
+        const hangY = feet - RAT_BODY - (GLIDE_PIVOT - GLIDE_HANG.y) * size;
+        this.view.drawRatHung(`rat-glide-${index}`, hangX, hangY, flip, GLIDE_HANG.x, GLIDE_HANG.y, swing, pop * breathe, pop);
         return true;
     }
 
@@ -635,10 +711,13 @@ export class Game extends Phaser.Scene {
             if (was === undefined || was === rat.dir) continue;
             const here = this.world.items[rat.r]?.[rat.c];
             if (here?.kind === 'gate') {
+                playPiece('gate');
+                this.juice.kick(rat.c, rat.r, 'gate', this.world.time);
                 this.animatePiece(rat.c, rat.r, 'gate-nod', this.world.time + SHEET_FRAME_MS, false, here.dir === -1);
                 continue;
             }
             if (this.world.items[rat.r]?.[rat.c + was]?.kind === 'block') {
+                this.juice.kick(rat.c + was, rat.r, 'box', this.world.time);
                 this.animatePiece(rat.c + was, rat.r, 'block-bump', this.world.time + SHEET_FRAME_MS, false, was === -1);
             }
         }
@@ -647,8 +726,15 @@ export class Game extends Phaser.Scene {
     /** A landing on a piece: hay squashes, a plank sags, a box's lid gives under the rat. */
     private onLanding(c: number, r: number) {
         const here = this.world.items[r]?.[c]?.kind;
-        if (here === 'hay') this.animatePiece(c, r, 'hay', this.world.time + SHEET_FRAME_MS);
-        else if (here === 'plank') this.animatePiece(c, r, 'plank', this.world.time + SHEET_FRAME_MS);
+        if (here === 'hay') {
+            playPiece('hay');
+            this.juice.straw(c, r);
+            this.animatePiece(c, r, 'hay', this.world.time + SHEET_FRAME_MS);
+        } else if (here === 'plank') {
+            playPiece('plank');
+            this.juice.kick(c, r, 'plank-land', this.world.time);
+            this.animatePiece(c, r, 'plank', this.world.time + SHEET_FRAME_MS);
+        }
         else if (this.world.items[r + 1]?.[c]?.kind === 'block') this.animatePiece(c, r + 1, 'block-land', this.world.time + SHEET_FRAME_MS);
     }
 
@@ -715,7 +801,10 @@ export class Game extends Phaser.Scene {
             this.ratMoves.set(rat.id, move);
             const kind = this.world.items[rat.toR]?.[rat.toC]?.kind;
             // A rat running up a ramp: its board gives as the paws reach the slope.
-            if (kind === 'ramp' && rat.kind === 'walk') this.animatePiece(rat.toC, rat.toR, 'ramp', this.world.time + (1 - rat.t) * WALK_MS * 0.5);
+            if (kind === 'ramp' && rat.kind === 'walk') {
+                this.animatePiece(rat.toC, rat.toR, 'ramp', this.world.time + (1 - rat.t) * WALK_MS * 0.5);
+                this.juice.kick(rat.toC, rat.toR, 'ramp', this.world.time + (1 - rat.t) * WALK_MS * 0.5);
+            }
             if (kind !== 'spring' && kind !== 'catapult') continue;
             const duration = rat.kind === 'fall' ? FALL_MS : rat.kind === 'hop' ? HOP_MS : WALK_MS;
             const arrival = this.world.time + (1 - rat.t) * duration;
@@ -799,8 +888,15 @@ export class Game extends Phaser.Scene {
     /** A thud when a falling wall stops: sealing the walk, or resting on a block. */
     private listenSlabs() {
         this.world.slabs.forEach((slab, index) => {
-            const seen = this.slabSeen[index] ?? { top: slab.top, movedAt: -1, landed: false };
+            const seen = this.slabSeen[index] ?? { top: slab.top, movedAt: -1, landed: false, snapped: false };
             this.slabSeen[index] = seen;
+            const x = ORIGIN_X + ((slab.c0 + slab.c1 + 1) / 2) * TILE;
+            // The moment it drops, its chains burst (slab-chains.ts draws them).
+            if (!seen.snapped && this.world.running && this.world.time - this.world.runAt >= SLAB_HANG && (slab.top !== slab.home || slab.acc > 0)) {
+                seen.snapped = true;
+                playPiece('chain');
+                this.decor.nudge(x, 0.25);
+            }
             if (slab.top !== seen.top) {
                 seen.top = slab.top;
                 seen.movedAt = this.elapsed;
@@ -809,6 +905,7 @@ export class Game extends Phaser.Scene {
                     seen.landed = true;
                     play('slab');
                     this.slabDust(slab);
+                    this.decor.nudge(x, 1);
                 }
                 return;
             }
@@ -816,6 +913,7 @@ export class Game extends Phaser.Scene {
                 seen.landed = true;
                 play('slab');
                 this.slabDust(slab);
+                this.decor.nudge(x, 0.8);
             }
         });
     }
@@ -985,6 +1083,7 @@ export class Game extends Phaser.Scene {
         this.listenTurns();
         this.listenJumps();
         this.listenSteps();
+        this.listenBusy();
         this.listenTraps();
         this.cinema.update(this.world, delta);
         this.decor.update(this.elapsed);
@@ -1060,6 +1159,12 @@ export class Game extends Phaser.Scene {
             // Shaft falls and deaths on spikes or saws have their own sheets (rat-cinema.ts).
             if (this.trapView?.hides(rat)) continue;
             if (this.drawGlide(rat)) continue;
+            // After a glide the umbrella folds away over the shoulder, whatever pose the landing takes.
+            const end = this.glideEnd.get(rat.id);
+            if (end !== undefined && !rat.saved && !rat.died) {
+                const p = ratProgress(rat);
+                view.drawFolding(ORIGIN_X + p.c * TILE + TILE / 2, ORIGIN_Y + (p.r + 1) * TILE - 1 - RAT_BODY, rat.dir, this.world.time - end);
+            }
             if (this.cinema.drawRat(rat, this.world)) continue;
             const start = rat.hopPath[0];
             const fromSpring = start && this.world.items[start[1]]?.[start[0]]?.kind === 'spring';
@@ -1068,8 +1173,9 @@ export class Game extends Phaser.Scene {
             const squash = this.cinema.inContact(rat, this.world) ? 0 : this.landingSquash(rat);
             const trapPose = this.trapView?.pose(rat);
             const body = view.drawRat(rat, this.world, pose.lift, fromSpring ? springStandHeight(SPRING_LAUNCH_FRAME) : 0, squash, trapPose ?? this.busyPose(rat) ?? fallPose ?? pose.frame);
-            // An umbrella taken from its stand rides on the rat's back until it opens.
-            if (body && rat.umbrella && !rat.saved && !rat.died) view.drawCarried(body.x, body.y, rat.dir);
+            // An umbrella taken from its holder hops onto the rat's back and rides there until it opens;
+            // after a glide it folds away over the shoulder.
+            if (body && !rat.saved && !rat.died) this.drawUmbrellaOn(rat, body);
             if (body && this.hat && !this.paintedHats) drawHat(this.hatLayer, this.hat, body.x, body.y, rat.dir);
             if (body && start && rat.moving && rat.kind === 'hop') {
                 const key = `${start[0]},${start[1]}`;
@@ -1086,7 +1192,7 @@ export class Game extends Phaser.Scene {
                 // Inside a mirror a piece is drawn the way it was set, though it acts the other way.
                 const shown = this.world.traps?.mirror?.looks.get(`${c},${r}`) ?? itemDir(item);
                 if (item.kind === 'plank' && this.propsLoose(c, r)) view.drawProp(c, r, 1);
-                else view.drawPiece(item.kind, shown, c, r, 1, this.elapsed, this.world.running, this.springFrame(c, r), this.pieceFrame(c, r));
+                else view.drawPiece(item.kind, shown, c, r, 1, this.elapsed, this.world.running, this.springFrame(c, r), this.pieceFrame(c, r), this.juice.pose(item.kind, c, r, this.world.time, this.elapsed));
                 // After a rat has flown the path, its lights come back gently instead of all at once.
                 const key = `${c},${r}`;
                 const ridden = this.lastRidden.get(key);
@@ -1107,6 +1213,8 @@ export class Game extends Phaser.Scene {
                 g.strokeRect(ORIGIN_X + c * TILE + 2, ORIGIN_Y + r * TILE + 2, TILE - 4, TILE - 4);
             }
         }
+
+        this.juice.draw(this.world, this.elapsed);
 
         // Painted hats go on every rat drawn above, in any pose; the code-drawn ones are the fallback.
         this.paintedHats = view.drawHats(this.hat);
@@ -1163,9 +1271,20 @@ export class Game extends Phaser.Scene {
                 this.takeoffs.set(rat.id, rat.hopPath);
                 const [c, r] = rat.hopPath[0] ?? [rat.fromC, rat.fromR];
                 const launcher = this.world.items[r]?.[c]?.kind;
-                if (launcher === 'spring') play('spring');
-                if (launcher === 'fan') play('fan');
-                if (launcher === 'catapult') play('spring');
+                const at = ORIGIN_X + (c + 0.5) * TILE;
+                if (launcher === 'spring') {
+                    play('spring');
+                    this.decor.nudge(at, 0.35);
+                }
+                if (launcher === 'fan') {
+                    play('fan');
+                    this.decor.nudge(at, 0.2);
+                }
+                if (launcher === 'catapult') {
+                    playPiece('catapult');
+                    this.juice.kick(c, r, 'catapult', this.world.time);
+                    this.decor.nudge(at, 0.5);
+                }
             }
             const was = this.ratKinds.get(rat.id);
             const now = rat.saved || rat.died ? 'gone' : rat.moving ? rat.kind : 'still';
@@ -1227,10 +1346,47 @@ export class Game extends Phaser.Scene {
         }
     }
 
-    /** Two quiet paw ticks per cell walked, at a quarter and three quarters of the stride. */
+    /** A rat stopping at a new piece: the hourglass turns with a clink and runs, the cheese is sniffed and bitten. */
+    private listenBusy() {
+        for (const rat of this.world.rats) {
+            const busy = rat.busy;
+            if (!busy || rat.saved || rat.died || this.busySeen.get(rat.id) === busy.at) continue;
+            this.busySeen.set(rat.id, busy.at);
+            if (busy.what === 'wait') {
+                playPiece('hourglass');
+                this.juice.kick(rat.c, rat.r, 'hourglass', this.world.time);
+            }
+            if (busy.what === 'sniff') playPiece('cheese');
+            if (busy.what === 'nibble') {
+                const at = [rat.c, rat.c + rat.dir, rat.c - rat.dir].find((c) => this.world.items[rat.r]?.[c]?.kind === 'cheese');
+                if (at !== undefined) this.juice.kick(at, rat.r, 'cheese', this.world.time);
+            }
+        }
+    }
+
+    /** Two quiet paw ticks per cell walked, at a quarter and three quarters of the stride; a knock on each rung climbed. */
     private listenSteps() {
         for (const rat of this.world.rats) {
-            if (rat.saved || rat.died || !rat.moving || rat.kind !== 'walk') continue;
+            if (rat.saved || rat.died || !rat.moving) continue;
+            if (rat.kind === 'climb') {
+                const key = `${rat.fromC},${rat.fromR}>${rat.toR}:climb`;
+                if (rat.t < 0.2 || this.stepKeys.get(rat.id) === key) continue;
+                this.stepKeys.set(rat.id, key);
+                playPiece('ladder');
+                const rung = this.world.items[rat.fromR]?.[rat.fromC]?.kind === 'ladder' ? rat.fromR : rat.toR;
+                if (this.world.items[rung]?.[rat.fromC]?.kind === 'ladder') this.juice.kick(rat.fromC, rung, 'rung', this.world.time);
+                continue;
+            }
+            if (rat.kind !== 'walk') continue;
+            // Stepping onto a plank over a gap: one knock of wood under the paws.
+            if (rat.t >= 0.5 && this.world.items[rat.toR]?.[rat.toC]?.kind === 'plank') {
+                const onto = `${rat.fromC},${rat.fromR}>${rat.toC}:plank`;
+                if (this.plankKeys.get(rat.id) !== onto) {
+                    this.plankKeys.set(rat.id, onto);
+                    playPiece('plank');
+                    this.juice.kick(rat.toC, rat.toR, 'plank-step', this.world.time);
+                }
+            }
             const half = rat.t < 0.25 ? -1 : rat.t < 0.75 ? 0 : 1;
             if (half < 0) continue;
             const key = `${rat.fromC},${rat.fromR}>${rat.toC}:${half}`;

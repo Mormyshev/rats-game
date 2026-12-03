@@ -57,8 +57,16 @@ const SEEN_KEY = 'rats.map.opened';
 const FROM_KEY = 'mapFrom';
 
 const BADGES = ['tutorial', 'yard', 'yard-traps', 'cellar', 'cellar-traps', 'trials', 'machines', 'nightmare'];
-/** The windmill's clearing is just above the pantry's: its name goes over its ring. */
-const LABEL_ABOVE = new Set(['machines']);
+/** Badges whose picture stays still: the windmill's little turning sails were too busy. */
+const STILL_BADGES = new Set(['machines']);
+/** Paw prints of the trail between two badges: this far apart along the way, and this far off its line. */
+const PRINT_STEP = 30;
+const PRINT_SIDE = 6;
+/** Prints are drawn this big (map pixels), so each reads as a paw and not a dot. */
+const PRINT_SIZE = 34;
+/** A print not lit yet is a faint mark trodden into the ground. */
+const PRINT_TINT = 0xcdb89a;
+const PRINT_DIM = 0.42;
 
 /** Where the painting's foliage is (map pixels): bushes, ivy and ferns flutter, crowns sway. */
 export const WIND: WindAreas = {
@@ -110,15 +118,17 @@ interface Smoke extends Sheet {
     /** Puffs are born this far inside the chimney's mouth, so they rise out of it. */
     depthPx: number;
 }
+type Label = 'below' | 'above' | 'right' | 'left';
 interface MotionData {
-    chapters: Array<{ index: number; x: number; y: number; diameter: number }>;
+    /** Each badge stands by the thing its picture shows; its name goes where there is room. */
+    chapters: Array<{ index: number; x: number; y: number; diameter: number; label?: Label }>;
     layers: {
         windmill: { file: string; instances: Placed[]; degreesPerSecond: number };
         smoke: Smoke;
         lanterns: Sheet & { instances: Light[] };
         stars: { instances: Array<{ x: number; y: number; phase: number; periodSeconds: number; size: number; peakAlpha: number }> };
         fireflies: Sheet & { size: number; curves: Array<{ x: number; y: number; radiusX: number; radiusY: number; periodSeconds: number; phase: number }> };
-        path: Sheet & { size: number; tracks: Array<{ x: number; y: number; rotationDegrees: number; edge: number }> };
+        path: Sheet & { size: number };
     };
 }
 
@@ -209,7 +219,7 @@ export class ZoneSelect extends Phaser.Scene {
             if (!spot) return;
             const fresh = opened[index] && !seen.has(zone.id) && !firstVisit && index > 0;
             this.spots[index] = { x: spot.x * K, y: spot.y * K };
-            this.chapter(zone, index, spot.x * K, spot.y * K, opened[index], fresh, index === current, cleared, stars);
+            this.chapter(zone, index, spot.x * K, spot.y * K, spot.label ?? 'below', opened[index], fresh, index === current, cleared, stars);
             if (opened[index]) seen.add(zone.id);
         });
         try {
@@ -217,7 +227,7 @@ export class ZoneSelect extends Phaser.Scene {
         } catch {
             // Storage full or blocked: the padlock simply drops again next time.
         }
-        if (data) this.lightTrail(data, opened);
+        this.trail(opened);
 
         this.notice = this.add.text(W / 2, H - 30, '', {
             fontFamily: FONT, fontSize: '17px', color: WHITE_HEX, align: 'center',
@@ -369,30 +379,74 @@ export class ZoneSelect extends Phaser.Scene {
         });
     }
 
-    /** Paw prints of the trail light up to each open chapter; a slow wave of light runs along them. */
-    private lightTrail(data: MotionData, opened: boolean[]) {
+    /**
+     * The trail of paw prints from each badge to the next, along a gentle curve between their rings.
+     * Every print is trodden faintly into the ground; the way to an open chapter glows, a slow wave
+     * of light running along it, and the way to a chapter that has just opened lights up print by print.
+     */
+    private trail(opened: boolean[]) {
         if (!this.textures.exists('map-path-glow')) return;
-        const path = data.layers.path;
+        const size = PRINT_SIZE * K;
+        const gap = (RING * K) / 2 + 8;
         let order = 0;
-        path.tracks.forEach((track, n) => {
-            // Edge n runs from chapter n to chapter n + 1: lit when that next chapter is open.
-            if (!opened[track.edge]) return;
-            const sprite = this.add.sprite(track.x * K, track.y * K, 'map-path-glow', 7).setDepth(-8);
-            sprite.setDisplaySize(path.size * K, path.size * K).setAngle(track.rotationDegrees);
-            const flashing = this.fresh.has(track.edge);
-            const start = flashing ? 300 + order++ * PRINT_STAGGER_MS : -1e9;
-            const appear = this.popIn ? 500 + n * 45 : -1e9;
-            this.ticks.push((t) => {
-                const frame = Math.floor((t - start) / PRINT_FRAME_MS);
-                sprite.setFrame(frame < 0 ? 0 : Math.min(7, frame)).setVisible(frame >= 0);
-                const wave = 0.5 + 0.5 * Math.sin((t / 1000) * 2.2 - n * 0.55);
-                sprite.setAlpha(clamp01((t - appear) / 220) * (0.55 + 0.45 * wave ** 2));
+        let n = 0;
+        for (let edge = 1; edge < this.spots.length; edge++) {
+            const a = this.spots[edge - 1];
+            const b = this.spots[edge];
+            if (!a || !b) continue;
+            const len = Math.hypot(b.x - a.x, b.y - a.y);
+            // A quadratic curve sagging a little toward the front of the picture, where the open
+            // ground is: the buildings stand behind the badges.
+            let nx = -(b.y - a.y) / len;
+            let ny = (b.x - a.x) / len;
+            if (ny < 0) {
+                nx = -nx;
+                ny = -ny;
+            }
+            const bend = len * 0.14;
+            const cx = (a.x + b.x) / 2 + nx * bend;
+            const cy = (a.y + b.y) / 2 + ny * bend;
+            const at = (t: number) => ({
+                x: (1 - t) ** 2 * a.x + 2 * (1 - t) * t * cx + t ** 2 * b.x,
+                y: (1 - t) ** 2 * a.y + 2 * (1 - t) * t * cy + t ** 2 * b.y,
             });
-        });
+            const lit = opened[edge];
+            const flashing = this.fresh.has(edge);
+            let walked = PRINT_STEP * K;
+            let side = 1;
+            let last = at(0);
+            for (let i = 1; i <= 200; i++) {
+                const p = at(i / 200);
+                walked += Math.hypot(p.x - last.x, p.y - last.y);
+                const dx = p.x - last.x;
+                const dy = p.y - last.y;
+                last = p;
+                if (walked < PRINT_STEP * K) continue;
+                if (Math.hypot(p.x - a.x, p.y - a.y) < gap || Math.hypot(p.x - b.x, p.y - b.y) < gap) continue;
+                walked = 0;
+                side = -side;
+                const d = Math.hypot(dx, dy) || 1;
+                const x = p.x + (-dy / d) * PRINT_SIDE * K * side;
+                const y = p.y + (dx / d) * PRINT_SIDE * K * side;
+                const angle = Phaser.Math.RadToDeg(Math.atan2(dx, -dy));
+                const k = n++;
+                this.add.image(x, y, 'map-path-glow', 7).setDisplaySize(size, size).setAngle(angle).setTint(PRINT_TINT).setAlpha(PRINT_DIM).setDepth(-8.1);
+                if (!lit) continue;
+                const sprite = this.add.sprite(x, y, 'map-path-glow', 7).setDisplaySize(size, size).setAngle(angle).setDepth(-8);
+                const lightAt = flashing ? 300 + order++ * PRINT_STAGGER_MS : -1e9;
+                const appear = this.popIn ? 500 + k * 45 : -1e9;
+                this.ticks.push((t) => {
+                    const frame = Math.floor((t - lightAt) / PRINT_FRAME_MS);
+                    sprite.setFrame(frame < 0 ? 0 : Math.min(7, frame)).setVisible(frame >= 0);
+                    const wave = 0.5 + 0.5 * Math.sin((t / 1000) * 2.2 - k * 0.55);
+                    sprite.setAlpha(clamp01((t - appear) / 220) * (0.55 + 0.45 * wave ** 2));
+                });
+            }
+        }
     }
 
     private chapter(
-        zone: ZoneInfo, index: number, x: number, y: number, open: boolean, fresh: boolean, current: boolean,
+        zone: ZoneInfo, index: number, x: number, y: number, label: Label, open: boolean, fresh: boolean, current: boolean,
         cleared: Set<number>, stars: StarMap,
     ) {
         const ringSize = RING * K;
@@ -436,17 +490,19 @@ export class ZoneSelect extends Phaser.Scene {
         const levels = levelsIn(zone.id);
         const done = levels.filter((level) => cleared.has(level.id)).length;
         const starCount = levels.reduce((sum, level) => sum + (stars[level.id] ?? 0), 0);
-        // The name and the stars sit under the ring, or over it where the next clearing is close below.
-        const above = LABEL_ABOVE.has(BADGES[index]);
+        // The name and the stars sit under the ring, or beside or over it where the picture is busy.
         const name = this.add.text(0, 0, zone.name, { fontFamily: DISPLAY, fontSize: '19px', color: open ? WHITE_HEX : MUTED_HEX })
-            .setOrigin(0.5, 0).setStroke('#120c08', 5);
+            .setStroke('#120c08', 5);
         const score = open
             ? this.add.text(0, 0, `★ ${starCount} / ${levels.length * 3}`, { fontFamily: FONT, fontSize: '15px', color: GOLD_HEX, fontStyle: 'bold' })
-                .setOrigin(0.5, 0).setStroke('#120c08', 4)
+                .setStroke('#120c08', 4)
             : null;
-        const labelY = above ? -ringSize / 2 - 4 - (score ? 44 : 22) : ringSize / 2 + 4;
-        name.setY(labelY);
-        score?.setY(labelY + 22);
+        const tall = score ? 44 : 22;
+        const across = label === 'right' ? 0 : label === 'left' ? 1 : 0.5;
+        const lx = label === 'right' ? ringSize / 2 + 6 : label === 'left' ? -ringSize / 2 - 6 : 0;
+        const ly = label === 'below' ? ringSize / 2 + 4 : label === 'above' ? -ringSize / 2 - 4 - tall : -tall / 2;
+        name.setOrigin(across, 0).setPosition(lx, ly);
+        score?.setOrigin(across, 0).setPosition(lx, ly + 22);
         group.add(score ? [name, score] : [name]);
 
         const before = zoneBefore(zone);
@@ -475,7 +531,7 @@ export class ZoneSelect extends Phaser.Scene {
         const popAt = this.popIn ? POP_DELAY_MS + index * POP_STAGGER_MS : -1e9;
         this.ticks.push((t, delta) => {
             const s = t / 1000;
-            badge.show(t / BADGE_FRAME_MS + index * 3);
+            badge.show(STILL_BADGES.has(BADGES[index]) ? 0 : t / BADGE_FRAME_MS + index * 3);
             shine?.show(t / SHINE_FRAME_MS);
             if (dropping) {
                 const frame = Math.floor((t - 350) / LOCK_FRAME_MS);

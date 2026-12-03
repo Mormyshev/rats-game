@@ -131,7 +131,7 @@ export interface Slab {
     acc: number;
 }
 
-const SLAB_HANG = 480;
+export const SLAB_HANG = 480;
 const SLAB_STEP = 220;
 const SAW_RANGE = 3;
 const SAW_RISE_MS = 240;
@@ -333,7 +333,7 @@ function findSlabs(rows: string[]): Slab[] {
     return slabs;
 }
 
-function canDrop(world: World, slab: Slab): boolean {
+export function canDrop(world: World, slab: Slab): boolean {
     const next = slab.top + slab.h;
     if (next > slab.seal || next >= ROWS) return false;
     for (let c = slab.c0; c <= slab.c1; c++) {

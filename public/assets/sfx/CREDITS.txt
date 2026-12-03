@@ -1,6 +1,6 @@
 ﻿Sounds
 
-All game sounds except the three below are synthesized in code (src/game/sfx.ts):
+All game sounds except the recordings below are synthesized in code (src/game/sfx.ts):
 soft marimba notes in C major pentatonic with a short room echo, and the fan's gust of air.
 
 night.ogg: "Ambiance_Nature_Night_Cricket_Calm_Loop_Stereo.wav" by Nox_Sound
@@ -14,3 +14,9 @@ squeak.ogg: "Video Game Squeak" by Breviceps
 spring.ogg: "Public Domain Jump Sound" by qubodup
   https://freesound.org/people/qubodup/sounds/331381/
   License: Creative Commons 0 (CC0). Saved from Freesound's high-quality OGG preview.
+
+catapult.ogg, hay-1.ogg, hay-2.ogg, plank.ogg, hourglass.ogg, gate.ogg, ladder-1.ogg, ladder-2.ogg, ladder-3.ogg:
+  from "Impact Sounds" (1.0) by Kenney, www.kenney.nl
+  (impactWood_heavy_000, footstep_grass_000, footstep_grass_004, impactPlank_medium_003,
+  impactGlass_light_001, impactWood_light_004, footstep_wood_000/001/003)
+  License: Creative Commons 0 (CC0).

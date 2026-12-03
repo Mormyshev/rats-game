@@ -1,7 +1,10 @@
 import * as Phaser from 'phaser';
 import { goalCages, launchArc } from './art';
 import { ART_SCALE, ATLAS, FAN_CENTER, SpritePool, wallKeys } from './assets';
+import { hasChainArt } from './chains';
 import { hatFrame, placeHat } from './hat-fit';
+import { SlabChains } from './slab-chains';
+import type { Pose } from './piece-juice';
 import type { HatId } from './wallet';
 import type { LevelDef } from './levels';
 import { isSolid, ratProgress, slabSlide, slideTravel, WALK_MS, type Dir, type Rat, type Tool, type World } from './logic';
@@ -66,9 +69,22 @@ export const PIECE_FRAME: Record<Tool, string> = {
 const RAT_WIDTH = 46;
 /** The folded umbrella on a rat's back: its height in game pixels and its lean. */
 const CARRIED_H = 26;
-const CARRIED_LEAN = 0.6;
 /** Run and jump frames are 120x72 with the rat standing on the bottom edge. */
 const RUN_SCALE = 0.42;
+
+/**
+ * The umbrella stand (umbrella-animation-v2): the holder, and the open umbrella standing in
+ * it, its handle down inside the socket, stirring about the socket in the draught. A new umbrella
+ * grows up out of the socket after one is taken. The parts share one canvas, in 144 px frames: the
+ * shaft's line, the socket where it enters the holder (the umbrella is drawn only down to there, so
+ * its crook never shows under the holder), the centre of the umbrella, and on the folding sheet
+ * (192 px cells drawn at 144) the tip-to-crook length.
+ */
+const UMBRELLA = { shaftX: 72, socket: 116, middle: 80, foldLength: 125 };
+/** A taken umbrella hops out of its holder and flies onto the rat's back in this long. */
+export const UMBRELLA_FLIGHT_MS = 380;
+/** Carried along the back, tilted nearly flat, the crook toward the tail. */
+const CARRIED_FLAT = 1.25;
 const RUN_FRAMES = 8;
 /** Climb frames are 96x112, pivot at 48,88, drawn at half size over the ladder. */
 const CLIMB_FRAMES = 24;
@@ -338,6 +354,8 @@ export class BoardView {
     private arrows: SpritePool;
     /** Chain mounts on top of a falling wall's frame. */
     private slabTops: SpritePool;
+    /** The falling walls' chains from the ceiling, built of links, that snap as a wall drops. */
+    private slabChains: SlabChains | null = null;
     /** Nine-slice frames of the falling walls, one per wall drawn this frame. */
     private slabFrames: Phaser.GameObjects.Image[] = [];
     private slabFramesUsed = 0;
@@ -368,6 +386,7 @@ export class BoardView {
         this.carried = new SpritePool(scene, 3.98);
         this.arrows = new SpritePool(scene, 3.5);
         this.slabTops = new SpritePool(scene, 2.02);
+        if (hasChainArt(scene) && level.rows.some((row) => row.includes('W'))) this.slabChains = new SlabChains(scene, 1.95);
 
         for (let r = 0; r < ROWS; r++) {
             for (let c = 0; c < COLS; c++) {
@@ -483,7 +502,7 @@ export class BoardView {
      * A falling wall built from parts, so a wall of any size keeps its look: stone laid a tile a
      * cell, an iron frame in nine slices (its corners never stretch), and two chains on mounts.
      */
-    private drawSlab(left: number, top: number, width: number, height: number) {
+    private drawSlab(left: number, top: number, width: number, height: number, chains?: (xs: number[]) => void) {
         for (let x = 0; x < width; x += TILE) {
             for (let y = 0; y < height; y += TILE) {
                 const stone = this.things.take('slab-stone');
@@ -491,9 +510,12 @@ export class BoardView {
             }
         }
         const inset = Math.min(width / 4, 14);
+        chains?.([left + inset, left + width - inset]);
         for (const cx of [left + inset, left + width - inset]) {
-            const chain = this.things.take('slab-chain');
-            chain.setOrigin(0.5, 1).setScale(SLAB_CHAIN_W / chain.frame.realWidth).setPosition(cx, top + 3);
+            if (!chains) {
+                const chain = this.things.take('slab-chain');
+                chain.setOrigin(0.5, 1).setScale(SLAB_CHAIN_W / chain.frame.realWidth).setPosition(cx, top + 3);
+            }
             const mount = this.slabTops.take('slab-mount');
             mount.setOrigin(0.5, 1).setScale(SLAB_MOUNT_W / mount.frame.realWidth).setPosition(cx, top + SLAB_BORDER - 1);
         }
@@ -616,15 +638,17 @@ export class BoardView {
             image.setRotation(elapsed / (saw.rise > 0.15 ? 45 : 160));
         }
 
-        for (const slab of world.slabs) {
+        this.slabChains?.begin(world, elapsed);
+        world.slabs.forEach((slab, index) => {
             const shift = slabSlide(world, slab, elapsed);
             const left = ORIGIN_X + slab.c0 * TILE;
             const top = ORIGIN_Y + (slab.top + shift) * TILE;
             const width = (slab.c1 - slab.c0 + 1) * TILE;
             const height = slab.h * TILE;
             if (this.has('slab-frame')) {
-                this.drawSlab(left, top, width, height);
-                continue;
+                const chains = this.slabChains;
+                this.drawSlab(left, top, width, height, chains ? (xs) => chains.slab(world, index, slab, xs, top, left, width) : undefined);
+                return;
             }
             // The stone is the lower part of the picture; the chains above it stay in proportion.
             const stone = this.things.take('slab');
@@ -636,7 +660,8 @@ export class BoardView {
             stone.setOrigin(0, 0).setCrop(0, cut, fw, fh - cut).setScale(sx, sy).setPosition(left, top - cut * sy);
             const chains = this.things.take('slab');
             chains.setOrigin(0, 0).setCrop(0, 0, fw, cut).setScale(sx, sx).setPosition(left, top - cut * sx);
-        }
+        });
+        this.slabChains?.end();
 
         for (const slide of world.slides) {
             const travel = slideTravel(slide);
@@ -655,7 +680,11 @@ export class BoardView {
      * A player piece in a cell, standing on the cell floor. `alpha` below 1 draws a ghost.
      * `springFrame` picks a frame of the spring's push animation (0 is at rest).
      */
-    drawPiece(kind: Tool, dir: Dir, c: number, r: number, alpha: number, elapsed: number, spinning: boolean, springFrame = 0, anim?: { frame: string; mirror?: boolean }) {
+    drawPiece(kind: Tool, dir: Dir, c: number, r: number, alpha: number, elapsed: number, spinning: boolean, springFrame = 0, anim?: { frame: string; mirror?: boolean; grow?: number }, pose?: Pose) {
+        if (kind === 'umbrella' && this.has('umbrella-open-0') && this.has('umbrella-holder-0')) {
+            this.drawUmbrellaStand(c, r, alpha, elapsed, anim?.grow ?? 1);
+            return;
+        }
         const foot = cellFoot(c, r);
         const box = kind === 'ladder' ? TILE : kind === 'block' ? TILE - 2 : TILE - 6;
         // An animation frame (a catapult throw, a gate nod, hay squashing...) is sized and placed so
@@ -671,6 +700,7 @@ export class BoardView {
             const ox = (ref.x + ref.w / 2) / image.frame.realWidth;
             image.setOrigin(flip ? 1 - ox : ox, (ref.y + ref.h) / image.frame.realHeight).setFlipX(flip).setAlpha(alpha);
             image.setScale(shown / ref.w).setPosition(foot.x, foot.y);
+            if (pose) this.applyPose(image, pose);
             return;
         }
         const frame = kind === 'spring' ? `spring-${springFrame}` : kind === 'catapult' && springFrame > 0 ? 'tool-catapult-fire' : PIECE_FRAME[kind];
@@ -678,13 +708,21 @@ export class BoardView {
         image.setOrigin(0.5, 1).setAlpha(alpha).setFlipX(dir === -1);
         const k = Math.min(box / image.frame.realWidth, box / image.frame.realHeight);
         image.setScale(k).setPosition(foot.x, foot.y);
+        if (pose) this.applyPose(image, pose);
         if (kind !== 'fan') return;
         const w = image.frame.realWidth * k;
         const h = image.frame.realHeight * k;
         const rotor = this.rotors.take('fan-rotor');
         const fx = dir === -1 ? 1 - FAN_CENTER.x : FAN_CENTER.x;
         rotor.setScale(k).setAlpha(alpha).setPosition(foot.x - w / 2 + fx * w, foot.y - h + FAN_CENTER.y * h);
-        rotor.setRotation((elapsed / (spinning ? 70 : 600)) * dir);
+        // Running it whirs; idle, its blades only stir in the draught, to and fro.
+        rotor.setRotation(spinning ? (elapsed / 70) * dir : (0.22 * Math.sin(elapsed / 1100 + c) + 0.07 * Math.sin(elapsed / 430 + r)) * dir);
+    }
+
+    /** A piece's little life on top of where it stands: shifted, turned and squashed about its foot. */
+    private applyPose(image: Phaser.GameObjects.Image, pose: Pose) {
+        image.setPosition(image.x + pose.dx, image.y + pose.dy).setRotation(image.rotation + pose.rot);
+        image.setScale(image.scaleX * pose.sx, image.scaleY * pose.sy);
     }
 
     /**
@@ -730,12 +768,81 @@ export class BoardView {
         return true;
     }
 
-    /** The folded umbrella on the back of a rat whose body is at `x`,`y`, leaning back the way it runs. */
-    drawCarried(x: number, y: number, dir: Dir) {
-        if (!this.scene.textures.get(ATLAS).has('umbrella-closed')) return;
+    /** How big the umbrella parts are drawn in a cell, and where a 144 px frame's corner goes. */
+    private umbrellaFit(c: number, r: number): { k: number; left: number; top: number } {
+        const foot = cellFoot(c, r);
+        const still = this.scene.textures.getFrame(ATLAS, PIECE_FRAME.umbrella);
+        const ref = animRef(this.scene, 'umbrella-whole-0') ?? { x: 26, y: 18, w: 93, h: 126 };
+        const box = TILE - 6;
+        const k = (Math.min(box / still.realWidth, box / still.realHeight) * still.realWidth) / ref.w;
+        return { k, left: foot.x - (ref.x + ref.w / 2) * k, top: foot.y - (ref.y + ref.h) * k };
+    }
+
+    /**
+     * The umbrella standing in its holder by the handle. `grow` 0..1 is how far a new one has come
+     * up out of the holder (0 just after one was taken); it stirs a little in the draught.
+     */
+    drawUmbrellaStand(c: number, r: number, alpha: number, elapsed: number, grow: number) {
+        const { k, left, top } = this.umbrellaFit(c, r);
+        if (grow > 0.02) {
+            const sway = 0.035 * Math.sin(elapsed / 700) + 0.015 * Math.sin(elapsed / 260 + c);
+            const size = 0.4 + 0.6 * grow;
+            this.pieces.take('umbrella-open-0').setCrop(0, 0, 144, UMBRELLA.socket + 0.5)
+                .setOrigin(UMBRELLA.shaftX / 144, UMBRELLA.socket / 144)
+                .setPosition(left + UMBRELLA.shaftX * k, top + UMBRELLA.socket * k)
+                .setRotation(sway).setAlpha(alpha)
+                .setScale(k * size * (1 + 0.02 * Math.sin(elapsed / 330 + r)), k * size);
+        }
+        // The holder in front, so the shaft goes down into its socket.
+        this.pieces.take('umbrella-holder-0').setOrigin(0, 0).setPosition(left, top).setScale(k).setAlpha(alpha);
+    }
+
+    /**
+     * A taken umbrella on its way, `since` ms after it left the holder at c,r, to the back of a rat
+     * running `dir` at `x`,`y`: it hops up, folds on the way (the folding sheet) and lies down along
+     * the back, shrinking to the carried size.
+     */
+    drawUmbrellaFlight(c: number, r: number, x: number, y: number, dir: Dir, since: number) {
+        if (since < 0 || since >= UMBRELLA_FLIGHT_MS || !this.has('umbrella-fold-0')) return;
+        const { k, left, top } = this.umbrellaFit(c, r);
+        const fromX = left + UMBRELLA.shaftX * k;
+        const fromY = top + UMBRELLA.middle * k;
+        const t = since / UMBRELLA_FLIGHT_MS;
+        const hop = 1 - (1 - t) ** 3;
+        const fold = Math.min(7, Math.floor((since / 240) * 8));
+        const start = k * (121 / UMBRELLA.foldLength);
+        const end = CARRIED_H / UMBRELLA.foldLength;
+        const image = this.carried.take(`umbrella-fold-${fold}`);
+        image.setOrigin(0.5, 0.5).setFlipX(dir === -1)
+            .setPosition(fromX + (x - fromX) * hop, fromY + (y - fromY) * hop - 12 * Math.sin(Math.PI * hop))
+            .setScale(start + (end - start) * hop).setRotation(-dir * CARRIED_FLAT * hop)
+            .setAlpha(1 - Math.max(0, Math.min(1, (since - 260) / 120)));
+    }
+
+    /**
+     * The folded umbrella on the back of a rat whose body is at `x`,`y`: lying along its back, the
+     * crook toward the tail, bobbing with its stride. `shown` fades it in as it lands there.
+     */
+    drawCarried(x: number, y: number, dir: Dir, shown = 1, stride = 0) {
+        if (!this.has('umbrella-closed')) return;
         const image = this.carried.take('umbrella-closed');
-        image.setOrigin(0.5, 0.78).setFlipX(dir === -1).setScale(CARRIED_H / image.frame.realHeight);
-        image.setRotation(-dir * CARRIED_LEAN).setPosition(x - dir * 6, y + 3);
+        image.setOrigin(0.5, 0.5).setFlipX(dir === -1).setScale(CARRIED_H / image.frame.realHeight).setAlpha(shown);
+        image.setRotation(-dir * CARRIED_FLAT).setPosition(x - dir * 3, y - 5 + Math.sin(stride * Math.PI * 2) * 0.8);
+    }
+
+    /** After a glide the umbrella folds and swings off over the shoulder, `since` ms after landing. */
+    drawFolding(x: number, y: number, dir: Dir, since: number) {
+        if (since < 0 || since >= 260 || !this.has('umbrella-closed')) return;
+        const image = this.carried.take('umbrella-closed');
+        const s = 1 - (1 - since / 260) ** 3;
+        image.setOrigin(0.5, 0.5).setFlipX(dir === -1).setScale(CARRIED_H / image.frame.realHeight).setAlpha(1 - s);
+        image.setRotation(-dir * CARRIED_FLAT * s).setPosition(x - dir * 3 * s, y - 18 + 13 * s);
+    }
+
+    /** A rat picture hung from a point of it (`ox`,`oy` as shares of the frame) and turned about it. */
+    drawRatHung(frame: string, x: number, y: number, flip: boolean, ox: number, oy: number, rotation: number, sx = 1, sy = 1) {
+        const image = this.rats.take(frame);
+        image.setOrigin(flip ? 1 - ox : ox, oy).setFlipX(flip).setRotation(rotation).setScale(RUN_SCALE * sx, RUN_SCALE * sy).setPosition(x, y);
     }
 
     drawRatFrame(frame: string, x: number, y: number, flip: boolean, alpha: number, originY: number) {

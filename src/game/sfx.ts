@@ -47,6 +47,13 @@ const SQUEAK_VOLUME = 0.55;
 const SPRING_URL = `${import.meta.env.BASE_URL}assets/sfx/spring.ogg`;
 /** Brings the jump sample to the loudness the player picked it at. */
 const SPRING_VOLUME = 0.31;
+/**
+ * The pieces' own recorded sounds (Kenney's CC0 impact sounds):
+ * the catapult's knock, straw for hay, a plank, the hourglass glass, the gate, paws on a ladder.
+ */
+const PIECE_SAMPLES = ['catapult', 'hay-1', 'hay-2', 'plank', 'hourglass', 'gate', 'ladder-1', 'ladder-2', 'ladder-3'] as const;
+type PieceSample = (typeof PIECE_SAMPLES)[number];
+const pieceBuffers = new Map<PieceSample, AudioBuffer>();
 
 /** C major pentatonic steps above the root: any two of them sound good together. */
 const PENTA = [0, 2, 4, 7, 9, 12, 14, 16];
@@ -137,6 +144,9 @@ export function loadSounds(): Promise<void> {
     // The menu music and the win jingle load alongside, without holding up the crickets.
     void trackBuffer(context, 'menu');
     void trackBuffer(context, 'win');
+    for (const name of PIECE_SAMPLES) {
+        void fetchSample(context, `${import.meta.env.BASE_URL}assets/sfx/${name}.ogg`).then((buffer) => buffer && pieceBuffers.set(name, buffer));
+    }
     loading = Promise.all([
         fetchSample(context, NIGHT_URL),
         fetchSample(context, SQUEAK_URL),
@@ -154,15 +164,15 @@ export function loadSounds(): Promise<void> {
  * A recorded sound into the echo, with a touch of pitch spread so two in a row do not
  * sound copied. `fade` seconds at the end are faded out.
  */
-function playSample(buffer: AudioBuffer | null, volume: number, fade = 0) {
+function playSample(buffer: AudioBuffer | null, volume: number, fade = 0, pitch = 1, at = 0) {
     if (muted || !buffer) return;
     const context = audio();
     if (!context || !fx) return;
     if (context.state === 'suspended' && audioHolds.size === 0) void context.resume();
-    const t = context.currentTime + 0.005;
+    const t = context.currentTime + 0.005 + at;
     const source = context.createBufferSource();
     source.buffer = buffer;
-    const rate = 0.96 + Math.random() * 0.08;
+    const rate = pitch * (0.96 + Math.random() * 0.08);
     source.playbackRate.value = rate;
     const gain = context.createGain();
     gain.gain.setValueAtTime(volume, t);
@@ -174,6 +184,125 @@ function playSample(buffer: AudioBuffer | null, volume: number, fade = 0) {
     source.connect(gain);
     gain.connect(fx);
     source.start(t);
+}
+
+let pieceNoise: AudioBuffer | null = null;
+
+/** Filtered noise with an envelope (seconds): the stuff of whooshes, rustles, sniffs and sand. */
+function hiss(
+    context: AudioContext, out: AudioNode, t0: number,
+    { at = 0, type = 'bandpass' as BiquadFilterType, f = 1500, f2 = 0, q = 1, a = 0.01, hold = 0, d = 0.2, g = 0.4 },
+) {
+    if (!pieceNoise) {
+        pieceNoise = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
+        const data = pieceNoise.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    const t = t0 + at;
+    const end = t + a + hold + d;
+    const source = context.createBufferSource();
+    source.buffer = pieceNoise;
+    const filter = context.createBiquadFilter();
+    filter.type = type;
+    filter.Q.value = q;
+    filter.frequency.setValueAtTime(f, t);
+    if (f2) filter.frequency.exponentialRampToValueAtTime(f2, end);
+    const gain = context.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(g, t + a);
+    gain.gain.setValueAtTime(g, t + a + hold);
+    gain.gain.exponentialRampToValueAtTime(0.0001, end);
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(out);
+    source.start(t, Math.random());
+    source.stop(end + 0.05);
+}
+
+/** A short sine ring: the umbrella's spokes. */
+function ring(context: AudioContext, out: AudioNode, t: number, f: number, d: number, g: number) {
+    const osc = context.createOscillator();
+    const gain = context.createGain();
+    osc.frequency.value = f;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(g, t + 0.002);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    osc.connect(gain);
+    gain.connect(out);
+    osc.start(t);
+    osc.stop(t + d + 0.05);
+}
+
+/** Moments of the pieces, each with its own sound. */
+export type PieceSound = 'catapult' | 'umbrella-open' | 'umbrella-fold' | 'hay' | 'plank' | 'hourglass' | 'cheese' | 'lantern' | 'gate' | 'ladder' | 'chain';
+let ladderStep = 0;
+/** How often each piece sound has played, for checks (like musicNow). */
+const pieceHeard = new Map<PieceSound, number>();
+export function pieceSoundsHeard(): Record<string, number> {
+    return Object.fromEntries(pieceHeard);
+}
+
+export function playPiece(name: PieceSound) {
+    pieceHeard.set(name, (pieceHeard.get(name) ?? 0) + 1);
+    if (muted) return;
+    const context = audio();
+    const out = fx;
+    if (!context || !out) return;
+    if (context.state === 'suspended' && audioHolds.size === 0) void context.resume();
+    const t = context.currentTime + 0.005;
+    const sample = (key: PieceSample, volume: number, pitch = 1, at = 0) => playSample(pieceBuffers.get(key) ?? null, volume, 0, pitch, at);
+    switch (name) {
+        case 'catapult':
+            // A wooden knock as the arm strikes, and the rat whistling away.
+            sample('catapult', 0.55, 1.1);
+            hiss(context, out, t, { at: 0.03, f: 500, f2: 2600, q: 1.4, a: 0.05, d: 0.28, g: 0.22 });
+            return;
+        case 'umbrella-open':
+            // The canopy whooshes open and its spokes ring.
+            hiss(context, out, t, { type: 'highpass', f: 900, f2: 3200, a: 0.06, d: 0.16, g: 0.16 });
+            ring(context, out, t + 0.14, 2400, 0.25, 0.05);
+            ring(context, out, t + 0.16, 3150, 0.2, 0.04);
+            return;
+        case 'umbrella-fold':
+            hiss(context, out, t, { type: 'lowpass', f: 1000, f2: 400, a: 0.02, d: 0.14, g: 0.16 });
+            return;
+        case 'hay':
+            sample('hay-1', 0.55, 0.8);
+            sample('hay-2', 0.4, 0.9, 0.06);
+            return;
+        case 'plank':
+            sample('plank', 0.55, 1.15);
+            return;
+        case 'hourglass':
+            // The glass clinks as it turns, then the sand runs.
+            sample('hourglass', 0.4, 1.2);
+            hiss(context, out, t, { at: 0.08, type: 'highpass', f: 5000, a: 0.08, hold: 0.55, d: 0.3, g: 0.05 });
+            return;
+        case 'cheese':
+            // Two sniffs, then three crunches as the nibbling starts.
+            hiss(context, out, t, { f: 1500, f2: 2400, q: 1.5, a: 0.02, d: 0.06, g: 0.15 });
+            hiss(context, out, t, { at: 0.12, f: 1500, f2: 2600, q: 1.5, a: 0.02, d: 0.06, g: 0.15 });
+            for (let i = 0; i < 3; i++) hiss(context, out, t, { at: 0.35 + i * 0.09, f: 2800, q: 1.2, a: 0.002, d: 0.05, g: 0.3 });
+            return;
+        case 'lantern':
+            // The wick catches: a soft flare and a few crackles.
+            hiss(context, out, t, { type: 'lowpass', f: 300, f2: 1600, a: 0.02, d: 0.25, g: 0.3 });
+            for (let i = 0; i < 5; i++) hiss(context, out, t, { at: 0.1 + Math.random() * 0.3, f: 3000 + Math.random() * 3000, q: 3, a: 0.001, d: 0.01, g: 0.12 });
+            return;
+        case 'gate':
+            sample('gate', 0.55, 1.05);
+            return;
+        case 'chain':
+            // An iron link bursts as a falling wall drops: a sharp crack and a short ring.
+            hiss(context, out, t, { type: 'highpass', f: 2500, a: 0.001, d: 0.05, g: 0.3 });
+            ring(context, out, t, 1900, 0.35, 0.05);
+            ring(context, out, t + 0.006, 2870, 0.25, 0.035);
+            return;
+        case 'ladder':
+            ladderStep = (ladderStep + 1) % 3;
+            sample(`ladder-${ladderStep + 1}` as PieceSample, 0.28, 1.5);
+            return;
+    }
 }
 
 /** A gust from a fan: noise through a band filter that sweeps up, swelling and fading. */

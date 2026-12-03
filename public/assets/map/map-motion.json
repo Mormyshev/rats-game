@@ -7,66 +7,74 @@
     {
       "id": "tutorial",
       "index": 1,
-      "x": 572,
-      "y": 728,
+      "x": 164,
+      "y": 745,
       "diameter": 170,
-      "captionY": 838
+      "captionY": 838,
+      "label": "right"
     },
     {
       "id": "yard",
       "index": 2,
-      "x": 342,
-      "y": 568,
+      "x": 269,
+      "y": 474,
       "diameter": 170,
-      "captionY": 678
+      "captionY": 678,
+      "label": "below"
     },
     {
       "id": "yard-traps",
       "index": 3,
-      "x": 516,
-      "y": 470,
+      "x": 513,
+      "y": 423,
       "diameter": 170,
-      "captionY": 580
+      "captionY": 580,
+      "label": "below"
     },
     {
       "id": "cellar",
       "index": 4,
-      "x": 728,
-      "y": 638,
+      "x": 716,
+      "y": 570,
       "diameter": 170,
-      "captionY": 748
+      "captionY": 748,
+      "label": "below"
     },
     {
       "id": "cellar-traps",
       "index": 5,
-      "x": 1006,
-      "y": 652,
+      "x": 1081,
+      "y": 576,
       "diameter": 170,
-      "captionY": 762
+      "captionY": 762,
+      "label": "below"
     },
     {
       "id": "trials",
       "index": 6,
-      "x": 1252,
-      "y": 588,
+      "x": 1254,
+      "y": 542,
       "diameter": 170,
-      "captionY": 698
+      "captionY": 698,
+      "label": "below"
     },
     {
       "id": "machines",
       "index": 7,
-      "x": 1356,
-      "y": 422,
+      "x": 1335,
+      "y": 285,
       "diameter": 170,
-      "captionY": 532
+      "captionY": 532,
+      "label": "below"
     },
     {
       "id": "nightmare",
       "index": 8,
-      "x": 1576,
-      "y": 330,
+      "x": 1580,
+      "y": 262,
       "diameter": 170,
-      "captionY": 440
+      "captionY": 440,
+      "label": "below"
     }
   ],
   "layers": {
@@ -382,178 +390,7 @@
       ],
       "frames": 8,
       "columns": 8,
-      "size": 25,
-      "holdLast": true,
-      "tracks": [
-        {
-          "x": 480.41,
-          "y": 682.26,
-          "rotationDegrees": -61.06,
-          "edge": 1
-        },
-        {
-          "x": 463.69,
-          "y": 664.84,
-          "rotationDegrees": -54.74,
-          "edge": 1
-        },
-        {
-          "x": 446.02,
-          "y": 658.34,
-          "rotationDegrees": -47.53,
-          "edge": 1
-        },
-        {
-          "x": 439.84,
-          "y": 643.57,
-          "rotationDegrees": -42.42,
-          "edge": 1
-        },
-        {
-          "x": 425.99,
-          "y": 637.16,
-          "rotationDegrees": -42.63,
-          "edge": 1
-        },
-        {
-          "x": 419.28,
-          "y": 621.97,
-          "rotationDegrees": -47.76,
-          "edge": 1
-        },
-        {
-          "x": 416.75,
-          "y": 514.2,
-          "rotationDegrees": 74.13,
-          "edge": 2
-        },
-        {
-          "x": 431.65,
-          "y": 515.1,
-          "rotationDegrees": 54.53,
-          "edge": 2
-        },
-        {
-          "x": 592.71,
-          "y": 532.77,
-          "rotationDegrees": 141.79,
-          "edge": 3
-        },
-        {
-          "x": 602.46,
-          "y": 552.83,
-          "rotationDegrees": 135.61,
-          "edge": 3
-        },
-        {
-          "x": 621.34,
-          "y": 562.64,
-          "rotationDegrees": 132.6,
-          "edge": 3
-        },
-        {
-          "x": 631.73,
-          "y": 580.38,
-          "rotationDegrees": 133.41,
-          "edge": 3
-        },
-        {
-          "x": 649.63,
-          "y": 590.04,
-          "rotationDegrees": 138.3,
-          "edge": 3
-        },
-        {
-          "x": 820.08,
-          "y": 647.4,
-          "rotationDegrees": 106.53,
-          "edge": 4
-        },
-        {
-          "x": 835.04,
-          "y": 657.5,
-          "rotationDegrees": 102.81,
-          "edge": 4
-        },
-        {
-          "x": 853.92,
-          "y": 655.08,
-          "rotationDegrees": 99.37,
-          "edge": 4
-        },
-        {
-          "x": 871.83,
-          "y": 663.55,
-          "rotationDegrees": 96.03,
-          "edge": 4
-        },
-        {
-          "x": 891.7,
-          "y": 659.04,
-          "rotationDegrees": 92.65,
-          "edge": 4
-        },
-        {
-          "x": 911.45,
-          "y": 665.35,
-          "rotationDegrees": 89.11,
-          "edge": 4
-        },
-        {
-          "x": 1095.4,
-          "y": 620.9,
-          "rotationDegrees": 55.5,
-          "edge": 5
-        },
-        {
-          "x": 1117.56,
-          "y": 614.8,
-          "rotationDegrees": 64.2,
-          "edge": 5
-        },
-        {
-          "x": 1135.01,
-          "y": 601.96,
-          "rotationDegrees": 75.47,
-          "edge": 5
-        },
-        {
-          "x": 1156.49,
-          "y": 604.83,
-          "rotationDegrees": 87.7,
-          "edge": 5
-        },
-        {
-          "x": 1310.46,
-          "y": 508,
-          "rotationDegrees": 54.61,
-          "edge": 6
-        },
-        {
-          "x": 1323.46,
-          "y": 503.36,
-          "rotationDegrees": 12.01,
-          "edge": 6
-        },
-        {
-          "x": 1446.01,
-          "y": 384.41,
-          "rotationDegrees": 65.31,
-          "edge": 7
-        },
-        {
-          "x": 1467.25,
-          "y": 382.52,
-          "rotationDegrees": 69.4,
-          "edge": 7
-        },
-        {
-          "x": 1482.87,
-          "y": 368.59,
-          "rotationDegrees": 58.15,
-          "edge": 7
-        }
-      ]
+      "size": 25
     }
   }
 }
