@@ -33,6 +33,11 @@ const config: Phaser.Types.Core.GameConfig = {
     render: {
         antialias: true,
     },
+    // All sound is our own Web Audio graph (sfx.ts). Phaser's sound manager would open a second,
+    // unused AudioContext and, in dev where React mounts the game twice, try to suspend it after closing.
+    audio: {
+        noAudio: true,
+    },
 };
 
 const StartGame = (parent: string) => {

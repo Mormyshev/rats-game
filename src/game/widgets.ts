@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { addFrame, hasArt } from './assets';
+import { approach, everyFrame } from './motion';
 import { play, type Sfx } from './sfx';
 
 /** Dark brown for captions on the gold button. */
@@ -53,18 +54,36 @@ export function createButton(
     text.setResolution(2);
     if (painted && !fill) text.setShadow(0, 2, '#000000', 3, false, true);
 
+    // Painted buttons ease into their lit look under the pointer and give a little when pressed.
+    const baseScale = base ? { x: base.scaleX, y: base.scaleY } : null;
+    const litScale = lit ? { x: lit.scaleX, y: lit.scaleY } : null;
+    const white = Phaser.Display.Color.ValueToColor(WHITE);
+    const gold = Phaser.Display.Color.ValueToColor(GOLD);
+    let over = false;
+    let down = false;
+    let hover = 0;
+    let press = 0;
+    let gone = false;
+    const paint = () => {
+        const k = 1 + 0.04 * hover - 0.06 * press;
+        if (base && baseScale) base.setScale(baseScale.x * k, baseScale.y * k);
+        if (lit && litScale) lit.setScale(litScale.x * k, litScale.y * k);
+        text.setScale(k);
+        if (lit && base) {
+            lit.setVisible(hover > 0.01).setAlpha(hover);
+            base.setAlpha(1 - hover);
+        } else if (base) {
+            base.setAlpha(1 - 0.15 * hover);
+        }
+        if (fill) return;
+        // The caption is white; tinting it is free, while recolouring would redraw the text.
+        const c = Phaser.Display.Color.Interpolate.ColorWithColor(white, gold, 100, hover * 100);
+        text.setTint(Phaser.Display.Color.GetColor(Math.round(c.r), Math.round(c.g), Math.round(c.b)));
+    };
+
     const draw = (hover: boolean) => {
         g.clear();
-        if (base) {
-            if (lit) {
-                lit.setVisible(hover);
-                base.setVisible(!hover);
-            } else {
-                base.setAlpha(hover ? 0.85 : 1);
-            }
-            text.setColor(fill ? INK_HEX : hover ? GOLD_HEX : WHITE_HEX);
-            return;
-        }
+        if (base) return;
         if (fill) {
             g.fillStyle(hover ? 0xf0c75a : GOLD, 1);
             g.fillRoundedRect(x - w / 2, y - h / 2, w, h, 4);
@@ -76,11 +95,33 @@ export function createButton(
         }
     };
     draw(false);
+    if (base) {
+        if (fill) text.setColor(INK_HEX);
+        paint();
+        everyFrame(scene, (delta) => {
+            if (gone) return true;
+            const was = hover + press;
+            hover = approach(hover, over ? 1 : 0, delta, 200);
+            press = approach(press, down ? 1 : 0, delta, 80);
+            // A button at rest is left alone.
+            if (Math.abs(hover + press - was) > 0.0005) paint();
+            return false;
+        });
+    }
 
     const zone = scene.add.zone(x, y, w, h).setInteractive({ useHandCursor: true }).setDepth(depth + 2);
-    zone.on('pointerover', () => draw(true));
-    zone.on('pointerout', () => draw(false));
+    zone.on('pointerover', () => {
+        over = true;
+        draw(true);
+    });
+    zone.on('pointerout', () => {
+        over = false;
+        down = false;
+        draw(false);
+    });
+    zone.on('pointerdown', () => (down = true));
     zone.on('pointerup', () => {
+        down = false;
         if (sound) play(sound);
         onClick();
     });
@@ -89,6 +130,7 @@ export function createButton(
         zone,
         setLabel: (value: string) => text.setText(value),
         destroy: () => {
+            gone = true;
             for (const object of [zone, text, g, base, lit]) object?.destroy();
         },
     };

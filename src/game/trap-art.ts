@@ -12,7 +12,7 @@ export type Layer = 'back' | 'under' | 'over';
 export class TrapArt {
     private pools: Record<Layer, SpritePool>;
 
-    constructor(scene: Phaser.Scene) {
+    constructor(readonly scene: Phaser.Scene) {
         this.pools = { back: new SpritePool(scene, 0.99), under: new SpritePool(scene, 1.09), over: new SpritePool(scene, 4.18) };
     }
 

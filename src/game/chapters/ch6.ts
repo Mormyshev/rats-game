@@ -5,16 +5,18 @@
  *
  * | no. | name             | idea                                              | machines                                | fix | 1 / 2 |
  * |-----|------------------|---------------------------------------------------|-----------------------------------------|-----|-------|
- * | 1   | Развилка         | the rat sent back takes its own road              | turnstile, rusty spring, belt, cliff    | 3   | 0 / 0 |
- * | 2   | Гиря             | prop the iron, weigh the pan with what isn't iron | scales, magnet, mousetrap               | 3   | 0 / 0 |
- * | 3   | Тормоза          | planks on the belt brake rats onto the beat       | belt, rhythm door                       | 3   | 0 / 0 |
- * | 4   | Эхо              | the copy presses the plate, the original waits    | cloner, timer door, belt                | 3   | 0 / 0 |
- * | 5   | Попутный ветер   | wait at the door, turn back to meet the gust      | rhythm door, vent, belt, cliff          | 3   | 0 / 0 |
- * | 6   | Камнепад         | circle on a spring until the noise plugs the hole | noise (rocks)                           | 3   | 0 / 0 |
- * | 7   | Последний звонок | a gate on the cloner turns the copy at once       | cage clock, cloner                      | 3   | 0 / 0 |
- * | 8   | Перетяжка        | pin the fan the magnet drags onto the belt        | magnet, belt                            | 3   | 0 / 0 |
- * | 9   | Буря             | one hay softens the drop and pins the gate        | rhythm door, vent, magnet, belt, cliff  | 4   | 0 / 0 |
- * | 10  | Часовщик         | copies press, originals wait, the clock hurries   | cloner, timer door, scales, belt, clock | 4   | 0 / 0 |
+ * | 1   | Парашют          | the drop lands on the rusty spring: only an umbrella | rusty spring, cliff                   | 2   | 0 / umbrella only |
+ * | 2   | Мост по часам    | the wall drops into the pit as a bridge: wait for it | falling wall                          | 2   | 0 / hourglass only |
+ * | 3   | Развилка         | the rat sent back takes its own road              | turnstile, rusty spring, belt, cliff    | 3   | 0 / 0 |
+ * | 4   | Гиря             | prop the iron, weigh the pan with what isn't iron | scales, magnet, mousetrap               | 3   | 0 / 0 |
+ * | 5   | Тормоза          | planks on the belt brake rats onto the beat       | belt, rhythm door                       | 3   | 0 / 0 |
+ * | 6   | Эхо              | the copy presses the plate, the original waits    | cloner, timer door, belt                | 3   | 0 / 0 |
+ * | 7   | Попутный ветер   | wait at the door, turn back to meet the gust      | rhythm door, vent, belt, cliff          | 3   | 0 / 0 |
+ * | 8   | Камнепад         | circle on a spring until the noise plugs the hole | noise (rocks)                           | 3   | 0 / 0 |
+ * | 9   | Последний звонок | a gate on the cloner turns the copy at once       | cage clock, cloner                      | 3   | 0 / 0 |
+ * | 10  | Перетяжка        | pin the fan the magnet drags onto the belt        | magnet, belt                            | 3   | 0 / 0 |
+ * | 11  | Буря             | one hay softens the drop and pins the gate        | rhythm door, vent, magnet, belt, cliff  | 4   | 0 / 0 |
+ * | 12  | Часовщик         | copies press, originals wait, the clock hurries   | cloner, timer door, scales, belt, clock | 4   | 0 / 0 |
  *
  * Every level is proved with scripts/chapter-report.mts: the fix wins, the baits lose, and no build
  * of one or two pieces wins.
@@ -23,6 +25,65 @@ import { kit } from '../board';
 import { at, map, type Designed } from './designed';
 
 export const CH6: Designed[] = [
+    {
+        // The burrow's ledge ends over the level's rusty spring, six cells down: a drop that kills, and
+        // hay cannot go on the spring. An umbrella taken on the ledge brings each rat down onto it gently;
+        // the spring throws it over the pit, and one more gap before the cage wants a floor.
+        name: 'Парашют',
+        card: 'Пружина внизу',
+        hint: 'С такой высоты на пружину не прыгнешь, а сено на неё не положишь. Спуститься можно и плавно',
+        rows: map([
+            '......................',
+            '......................',
+            '#H....................',
+            '#########.............',
+            '......................',
+            '......................',
+            '......................',
+            '......................',
+            '..................GG#.',
+            '##########...###.#####',
+            '##########...###.#####',
+            '##########XXX###X#####',
+        ]),
+        kit: kit({ umbrella: 1, hay: 1, plank: 2, block: 1 }),
+        traps: { rusty: { c: 9, r: 8, uses: 3 }, cliff: { deadly: 4 } },
+        quota: 3,
+        fix: [at('umbrella', 4, 2), at('plank', 16, 8)],
+        baits: [
+            [at('hay', 9, 7), at('plank', 16, 8)],
+            [at('plank', 9, 2), at('hay', 10, 8)],
+        ],
+    },
+    {
+        // A wall hangs over the pit by the burrow and drops into it as a bridge a moment after «Пуск».
+        // A rat there before it falls in; the hourglass holds each one until the bridge is down. The one
+        // spring is wanted for the pit before the cage, so it cannot jump the first.
+        name: 'Мост по часам',
+        card: 'Плита ляжет мостом',
+        hint: 'Кто прибежит раньше плиты — упадёт в яму. Пусть подождут, а пружину сберегите для второй ямы',
+        rows: map([
+            '......W...............',
+            '......w...............',
+            '......w...............',
+            '......w...............',
+            '......w...............',
+            '......w...............',
+            '#H....w...........GG#.',
+            '######w########...####',
+            '######.########...####',
+            '######.########...####',
+            '######.########...####',
+            '######X########XXX####',
+        ]),
+        kit: kit({ hourglass: 1, spring: 1, block: 1 }),
+        quota: 3,
+        fix: [at('hourglass', 4, 6), at('spring', 13, 6)],
+        baits: [
+            [at('block', 6, 7), at('spring', 13, 6)],
+            [at('block', 5, 6), at('spring', 13, 6)],
+        ],
+    },
     {
         // The turnstile sends every second rat back, and the rusty spring has two jumps for the two
         // that go on. The one sent back must take the low road: a drop too high to survive and a belt
@@ -138,6 +199,7 @@ export const CH6: Designed[] = [
         kit: kit({ gate: 1, fan: 1, spring: 1, block: 1, plank: 1 }),
         traps: { belt: { dir: 1 } },
         quota: 3,
+        fall: 5,
         fix: [at('gate', 12, 6), at('plank', 4, 6), at('spring', 2, 6)],
         baits: [
             [at('gate', 12, 6), at('plank', 4, 6)],
@@ -321,6 +383,7 @@ export const CH6: Designed[] = [
         kit: kit({ gate: 1, spring: 2, hay: 1, fan: 1 }),
         traps: { belt: { dir: -1 }, scales: { pan: [11, 3] }, cageTimer: 8500 },
         quota: 3,
+        fall: 5,
         fix: [at('gate', 9, 6, -1), at('hay', 11, 2), at('spring', 19, 6, -1), at('spring', 7, 6, -1)],
         baits: [
             [at('gate', 9, 6, -1), at('hay', 11, 2), at('spring', 19, 6, -1)],

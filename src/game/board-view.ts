@@ -58,9 +58,15 @@ export const PIECE_FRAME: Record<Tool, string> = {
     plank: 'tool-plank',
     catapult: 'tool-catapult',
     lantern: 'tool-lantern',
+    umbrella: 'tool-umbrella',
+    hourglass: 'tool-hourglass',
+    cheese: 'tool-cheese',
 };
 
 const RAT_WIDTH = 46;
+/** The folded umbrella on a rat's back: its height in game pixels and its lean. */
+const CARRIED_H = 26;
+const CARRIED_LEAN = 0.6;
 /** Run and jump frames are 120x72 with the rat standing on the bottom edge. */
 const RUN_SCALE = 0.42;
 const RUN_FRAMES = 8;
@@ -174,6 +180,14 @@ const GLINT_SPREAD = 8000;
 
 /** One brick picture spans this many cells, so bricks stay a readable size. */
 const BRICK_SPAN = 3;
+/**
+ * The board's sides are walls: a rat that walks to the edge turns there. A strip of the level's own
+ * brick this wide (game pixels) stands just outside each side, so the turn is at a wall you can see.
+ */
+const SIDE_WALL = 14;
+/** A plank propping a loose brick: its posts this far in from the cell's sides, and its thickness (scale of the plank picture's height). */
+const PROP_POST = 6;
+const PROP_THICK = 0.5;
 
 function isBrick(level: LevelDef, c: number, r: number): boolean {
     if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return false;
@@ -183,11 +197,14 @@ function isBrick(level: LevelDef, c: number, r: number): boolean {
 /** The bricks of a level as one picture: textured cells, a light ledge on top, shade on the sides. */
 function paintBricks(scene: Phaser.Scene, level: LevelDef): string {
     const cell = TILE * ART_SCALE;
+    const side = SIDE_WALL * ART_SCALE;
     const canvas = document.createElement('canvas');
-    canvas.width = COLS * cell;
+    canvas.width = COLS * cell + 2 * side;
     canvas.height = ROWS * cell;
     const ctx = canvas.getContext('2d');
     if (!ctx) return BOARD_KEY;
+    // Board cells are drawn from the first column on; the side walls sit left of it and right of the last.
+    ctx.translate(side, 0);
     const keys = wallKeys(scene);
     const brick = scene.textures.get(keys.brick).getSourceImage() as CanvasImageSource;
     const ledge = scene.textures.get(keys.ledge).getSourceImage() as HTMLImageElement;
@@ -226,6 +243,23 @@ function paintBricks(scene: Phaser.Scene, level: LevelDef): string {
                 ctx.fillStyle = 'rgba(0,0,0,0.35)';
                 ctx.fillRect(x, y + ledgeH, cell, 3);
             }
+        }
+    }
+
+    for (const [x, inner, edgeCol] of [[-side, side - 16, 0], [COLS * cell, 0, COLS - 1]] as const) {
+        if (pattern) {
+            ctx.fillStyle = pattern;
+            ctx.fillRect(x, 0, side, ROWS * cell);
+        }
+        // Where the board's edge cell is open, the strip faces the room: shade its inner side.
+        for (let r = 0; r < ROWS; r++) {
+            if (isBrick(level, edgeCol, r)) continue;
+            const sx = x + inner;
+            const shade = ctx.createLinearGradient(sx, 0, sx + 16, 0);
+            shade.addColorStop(inner === 0 ? 0 : 1, 'rgba(0,0,0,0.5)');
+            shade.addColorStop(inner === 0 ? 1 : 0, 'rgba(0,0,0,0)');
+            ctx.fillStyle = shade;
+            ctx.fillRect(sx, r * cell, 16, cell);
         }
     }
 
@@ -299,11 +333,13 @@ export class BoardView {
     private rotors: SpritePool;
     private rats: SpritePool;
     private hats: SpritePool;
+    /** The folded umbrella a rat carries on its back. */
+    private carried: SpritePool;
     private arrows: SpritePool;
     /** Chain mounts on top of a falling wall's frame. */
     private slabTops: SpritePool;
     /** Nine-slice frames of the falling walls, one per wall drawn this frame. */
-    private slabFrames: Phaser.GameObjects.NineSlice[] = [];
+    private slabFrames: Phaser.GameObjects.Image[] = [];
     private slabFramesUsed = 0;
     /** The two-layer cage: its door (the bars and body are a fixed image in front of the rats). */
     private cages: CageLayers[] = [];
@@ -322,13 +358,14 @@ export class BoardView {
     private nextGlint = -1;
 
     constructor(private scene: Phaser.Scene, level: LevelDef) {
-        scene.add.image(ORIGIN_X, ORIGIN_Y, paintBricks(scene, level)).setOrigin(0, 0).setScale(1 / ART_SCALE).setDepth(1);
+        scene.add.image(ORIGIN_X - SIDE_WALL, ORIGIN_Y, paintBricks(scene, level)).setOrigin(0, 0).setScale(1 / ART_SCALE).setDepth(1);
         this.saws = new SpritePool(scene, 0.9);
         this.things = new SpritePool(scene, 2);
         this.pieces = new SpritePool(scene, 3);
         this.rotors = new SpritePool(scene, 3.1);
         this.rats = new SpritePool(scene, 4);
         this.hats = new SpritePool(scene, 4.03);
+        this.carried = new SpritePool(scene, 3.98);
         this.arrows = new SpritePool(scene, 3.5);
         this.slabTops = new SpritePool(scene, 2.02);
 
@@ -419,6 +456,7 @@ export class BoardView {
         this.rotors.begin();
         this.rats.begin();
         this.hats.begin();
+        this.carried.begin();
         this.arrows.begin();
         this.slabTops.begin();
         this.slabFramesUsed = 0;
@@ -431,6 +469,7 @@ export class BoardView {
         this.rotors.end();
         this.rats.end();
         this.hats.end();
+        this.carried.end();
         this.arrows.end();
         this.slabTops.end();
         for (let i = this.slabFramesUsed; i < this.slabFrames.length; i++) this.slabFrames[i].setVisible(false);
@@ -458,14 +497,58 @@ export class BoardView {
             const mount = this.slabTops.take('slab-mount');
             mount.setOrigin(0.5, 1).setScale(SLAB_MOUNT_W / mount.frame.realWidth).setPosition(cx, top + SLAB_BORDER - 1);
         }
+        const key = this.slabFrameKey(width, height);
         let frame = this.slabFrames[this.slabFramesUsed];
         if (!frame) {
-            const border = SLAB_BORDER * ART_SCALE;
-            frame = this.scene.add.nineslice(0, 0, ATLAS, 'slab-frame', 64, 64, border, border, border, border).setDepth(2.01);
+            frame = this.scene.add.image(0, 0, key).setDepth(2.01);
             this.slabFrames.push(frame);
         }
         this.slabFramesUsed++;
-        frame.setVisible(true).setOrigin(0, 0).setScale(1 / ART_SCALE).setSize(width * ART_SCALE, height * ART_SCALE).setPosition(left, top);
+        if (frame.texture.key !== key) frame.setTexture(key);
+        frame.setVisible(true).setOrigin(0, 0).setScale(1 / ART_SCALE).setPosition(left, top);
+    }
+
+    /**
+     * The iron frame of a wall this size (game pixels), made once per size: the corners as painted,
+     * and one painted bar per cell along each edge. Stretching one picture over a wide wall smeared
+     * its bars.
+     */
+    private slabFrameKey(width: number, height: number): string {
+        const key = `slab-frame-${width}x${height}`;
+        if (this.scene.textures.exists(key)) return key;
+        const frame = this.scene.textures.getFrame(ATLAS, 'slab-frame');
+        const source = frame.source.image as CanvasImageSource;
+        const w = width * ART_SCALE;
+        const h = height * ART_SCALE;
+        const b = SLAB_BORDER * ART_SCALE;
+        const fw = frame.cutWidth;
+        const fh = frame.cutHeight;
+        const canvas = this.scene.textures.createCanvas(key, w, h);
+        if (!canvas) return 'slab-frame';
+        const ctx = canvas.getContext();
+        const part = (sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw = sw, dh = sh) => {
+            if (dw > 0 && dh > 0) ctx.drawImage(source, frame.cutX + sx, frame.cutY + sy, sw, sh, dx, dy, dw, dh);
+        };
+        // Bars: one painted bar per cell of stone, so their joints fall on the stones' joints.
+        const cell = TILE * ART_SCALE;
+        for (let x = 0; x < w; x += cell) {
+            const from = Math.max(b, x);
+            const to = Math.min(w - b, x + cell);
+            part(b, 0, fw - 2 * b, b, from, 0, to - from, b);
+            part(b, fh - b, fw - 2 * b, b, from, h - b, to - from, b);
+        }
+        for (let y = 0; y < h; y += cell) {
+            const from = Math.max(b, y);
+            const to = Math.min(h - b, y + cell);
+            part(0, b, b, fh - 2 * b, 0, from, b, to - from);
+            part(fw - b, b, b, fh - 2 * b, w - b, from, b, to - from);
+        }
+        part(0, 0, b, b, 0, 0);
+        part(fw - b, 0, b, b, w - b, 0);
+        part(0, fh - b, b, b, 0, h - b);
+        part(fw - b, fh - b, b, b, w - b, h - b);
+        canvas.refresh();
+        return key;
     }
 
     /**
@@ -605,6 +688,25 @@ export class BoardView {
     }
 
     /**
+     * A plank set under a loose ceiling brick, drawn as what it does there: a timber prop, like a
+     * mine's, its board across the top of the cell holding the brick up and two posts at the sides.
+     * Rats run through it as before; the posts stand against the back wall.
+     */
+    drawProp(c: number, r: number, alpha: number) {
+        const top = ORIGIN_Y + r * TILE;
+        const left = ORIGIN_X + c * TILE;
+        const length = this.scene.textures.getFrame(ATLAS, PIECE_FRAME.plank).realWidth;
+        for (const x of [left + PROP_POST, left + TILE - PROP_POST]) {
+            const post = this.pieces.take(PIECE_FRAME.plank);
+            post.setOrigin(0.5, 0.5).setFlipX(false).setAlpha(alpha).setRotation(Math.PI / 2);
+            post.setScale((TILE - 4) / length, PROP_THICK).setPosition(x, top + TILE / 2 + 2);
+        }
+        const beam = this.pieces.take(PIECE_FRAME.plank);
+        beam.setOrigin(0.5, 0).setFlipX(false).setAlpha(alpha).setRotation(0);
+        beam.setScale(TILE / length, PROP_THICK).setPosition(left + TILE / 2, top);
+    }
+
+    /**
      * One frame of a rat sheet at the run scale, pinned at `originY` of its height
      * (the shaft-fall and trap-reaction sheets pin the rat's body, not its feet).
      */
@@ -626,6 +728,14 @@ export class BoardView {
             if (!placeHat(hat, rat, id)) hat.setVisible(false);
         }
         return true;
+    }
+
+    /** The folded umbrella on the back of a rat whose body is at `x`,`y`, leaning back the way it runs. */
+    drawCarried(x: number, y: number, dir: Dir) {
+        if (!this.scene.textures.get(ATLAS).has('umbrella-closed')) return;
+        const image = this.carried.take('umbrella-closed');
+        image.setOrigin(0.5, 0.78).setFlipX(dir === -1).setScale(CARRIED_H / image.frame.realHeight);
+        image.setRotation(-dir * CARRIED_LEAN).setPosition(x - dir * 6, y + 3);
     }
 
     drawRatFrame(frame: string, x: number, y: number, flip: boolean, alpha: number, originY: number) {

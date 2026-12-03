@@ -48,6 +48,7 @@ export const CH3: Designed[] = [
         ]),
         kit: kit({ block: 1, plank: 1, ramp: 1, gate: 1, hay: 1 }),
         quota: 3,
+        fall: 6,
         fix: [at('block', 6, 2), at('plank', 12, 8), at('ramp', 5, 8, -1)],
         baits: [
             [at('block', 6, 3), at('plank', 12, 8), at('ramp', 5, 8, -1)],
@@ -77,6 +78,7 @@ export const CH3: Designed[] = [
         ]),
         kit: kit({ fan: 1, plank: 1, spring: 1, block: 1, hay: 1 }),
         quota: 3,
+        fall: 8,
         fix: [at('fan', 11, 2, -1), at('plank', 2, 9), at('spring', 14, 9)],
         baits: [
             [at('fan', 12, 2, -1), at('plank', 2, 9), at('spring', 14, 9)],
@@ -106,6 +108,7 @@ export const CH3: Designed[] = [
         ]),
         kit: kit({ gate: 2, plank: 1, ramp: 1, hay: 1 }),
         quota: 3,
+        fall: 6,
         fix: [at('gate', 12, 2, -1), at('gate', 2, 7), at('plank', 10, 7)],
         baits: [
             [at('gate', 12, 2, -1), at('gate', 3, 7), at('plank', 10, 7)],
@@ -135,6 +138,7 @@ export const CH3: Designed[] = [
         ]),
         kit: kit({ ladder: 2, plank: 1, block: 1, gate: 1, hay: 1 }),
         quota: 3,
+        fall: 7,
         fix: [at('ladder', 13, 9), at('ladder', 13, 8), at('plank', 14, 8)],
         baits: [
             [at('ladder', 13, 9), at('ladder', 13, 8), at('plank', 14, 9)],
@@ -164,6 +168,7 @@ export const CH3: Designed[] = [
         ]),
         kit: kit({ block: 1, gate: 1, plank: 1, fan: 1, hay: 1 }),
         quota: 3,
+        fall: 6,
         fix: [at('block', 7, 6), at('gate', 20, 9, -1), at('plank', 15, 9)],
         baits: [
             [at('block', 7, 5), at('gate', 20, 9, -1), at('plank', 15, 9)],
@@ -193,6 +198,7 @@ export const CH3: Designed[] = [
         ]),
         kit: kit({ ramp: 1, plank: 1, fan: 1, block: 1, hay: 1 }),
         quota: 3,
+        fall: 7,
         fix: [at('ramp', 14, 3, -1), at('plank', 13, 2), at('fan', 9, 9)],
         baits: [
             [at('ramp', 14, 3, -1), at('fan', 9, 9)],
@@ -222,6 +228,7 @@ export const CH3: Designed[] = [
         ]),
         kit: kit({ plank: 1, gate: 1, fan: 1, block: 1, hay: 1 }),
         quota: 3,
+        fall: 7,
         fix: [at('plank', 7, 3), at('gate', 17, 9, -1), at('fan', 7, 9, -1)],
         baits: [
             [at('gate', 17, 9, -1), at('fan', 7, 9, -1)],
@@ -281,6 +288,7 @@ export const CH3: Designed[] = [
         ]),
         kit: kit({ gate: 2, plank: 1, block: 1, hay: 1 }),
         quota: 3,
+        fall: 7,
         fix: [at('gate', 4, 2), at('gate', 15, 6, -1), at('plank', 15, 8)],
         baits: [
             [at('gate', 4, 2), at('plank', 15, 8)],
@@ -310,6 +318,7 @@ export const CH3: Designed[] = [
         ]),
         kit: kit({ block: 2, gate: 1, plank: 1, hay: 1 }),
         quota: 3,
+        fall: 8,
         fix: [at('block', 7, 5), at('block', 11, 6), at('gate', 16, 10, -1)],
         baits: [
             [at('block', 7, 5), at('block', 11, 5), at('gate', 16, 10, -1)],
@@ -339,6 +348,7 @@ export const CH3: Designed[] = [
         ]),
         kit: kit({ block: 1, gate: 1, plank: 1, ramp: 1, hay: 1 }),
         quota: 3,
+        fall: 7,
         fix: [at('block', 8, 2), at('gate', 18, 9, -1), at('plank', 4, 9)],
         baits: [
             [at('block', 8, 3), at('gate', 18, 9, -1), at('plank', 4, 9)],
@@ -369,6 +379,7 @@ export const CH3: Designed[] = [
         ]),
         kit: kit({ fan: 1, block: 1, spring: 1, plank: 1, hay: 1 }),
         quota: 3,
+        fall: 7,
         fix: [at('fan', 5, 3), at('block', 13, 2), at('spring', 8, 9, -1)],
         baits: [
             [at('plank', 6, 3), at('block', 13, 2), at('spring', 8, 9, -1)],
@@ -429,6 +440,7 @@ export const CH3: Designed[] = [
         ]),
         kit: kit({ block: 1, gate: 1, plank: 1, ramp: 1, hay: 1 }),
         quota: 3,
+        fall: 6,
         fix: [at('block', 12, 2), at('gate', 12, 5, -1), at('plank', 12, 8)],
         baits: [
             [at('block', 12, 3), at('gate', 12, 5, -1), at('plank', 12, 8)],
@@ -459,6 +471,7 @@ export const CH3: Designed[] = [
         ]),
         kit: kit({ fan: 1, block: 2, gate: 1, plank: 1, hay: 1 }),
         quota: 4,
+        fall: 5,
         fix: [at('fan', 5, 3), at('block', 15, 2), at('gate', 15, 5, -1), at('block', 10, 10)],
         baits: [
             [at('fan', 5, 3), at('block', 15, 2), at('gate', 15, 5, -1), at('block', 10, 9)],

@@ -15,10 +15,16 @@ export interface Kit {
     catapult: number;
     /** Lights the dark cellar round it. */
     lantern: number;
+    /** Taken by the first rat to pass: its next fall is a slow, safe glide. */
+    umbrella: number;
+    /** Holds each rat that reaches it for a second. */
+    hourglass: number;
+    /** Turns a rat that smells it (four cells along the floor) toward it; the first to arrive eats it. */
+    cheese: number;
 }
 
 export function kit(partial: Partial<Kit>): Kit {
-    return { block: 0, spring: 0, ladder: 0, ramp: 0, fan: 0, gate: 0, hay: 0, plank: 0, catapult: 0, lantern: 0, ...partial };
+    return { block: 0, spring: 0, ladder: 0, ramp: 0, fan: 0, gate: 0, hay: 0, plank: 0, catapult: 0, lantern: 0, umbrella: 0, hourglass: 0, cheese: 0, ...partial };
 }
 
 export function board(): string[] {

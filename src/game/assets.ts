@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { loadDecor } from './decor';
 import { loadFurTables } from './fur';
 import { H, W } from './theme';
 
@@ -61,6 +62,7 @@ export function loadArt(scene: Phaser.Scene) {
     scene.load.image(LEDGE, `${BASE}ledge.png`);
     scene.load.image(STUDIO_LOGO, `${BASE}studio-logo.png`);
     loadFurTables(scene);
+    loadDecor(scene);
     const walls = new Set<string>([BRICK]);
     for (const set of Object.values(LOOKS)) {
         scene.load.image(set.bg, `${BASE}${set.bg}.jpg`);

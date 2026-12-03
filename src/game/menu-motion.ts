@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { BG_MENU } from './assets';
+import { addMask, hsv, inside, smooth, type Rect } from './paint-mask';
 import { H, W } from './theme';
 
 /**
@@ -86,10 +87,6 @@ function lanternAngle(t: number): number {
     return 0.016 * (Math.sin((t / 3.8) * Math.PI * 2) + 0.15 * Math.sin((t / 1.9) * Math.PI * 2 + 0.7)) * (0.8 + 0.2 * gust(t));
 }
 
-const smooth = (lo: number, hi: number, v: number) => {
-    const t = Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
-    return t * t * (3 - 2 * t);
-};
 
 // ---------------------------------------------------------------- the shader
 
@@ -223,23 +220,6 @@ void main() {
 
 // ---------------------------------------------------------------- which pixels may move
 
-type Rect = { x: number; y: number; w: number; h: number };
-
-/** Hue (degrees), saturation and value of an RGB pixel. */
-function hsv(r: number, g: number, b: number): [number, number, number] {
-    const max = Math.max(r, g, b);
-    const min = Math.min(r, g, b);
-    const v = max / 255;
-    const s = max === 0 ? 0 : (max - min) / max;
-    let hue = 0;
-    if (max !== min) {
-        if (max === r) hue = 60 * (((g - b) / (max - min)) % 6);
-        else if (max === g) hue = 60 * ((b - r) / (max - min) + 2);
-        else hue = 60 * ((r - g) / (max - min) + 4);
-    }
-    return [hue < 0 ? hue + 360 : hue, s, v];
-}
-
 /** Yellow-olive ivy leaves and dry grass, not the orange stone or the brown wood. */
 function leafiness(r: number, g: number, b: number): number {
     const [hue, s, v] = hsv(r, g, b);
@@ -250,65 +230,6 @@ function leafiness(r: number, g: number, b: number): number {
 function treeness(r: number, g: number, b: number): number {
     const lum = 0.3 * r + 0.55 * g + 0.15 * b;
     return (1 - smooth(34, 52, lum)) * smooth(0, 14, b - r);
-}
-
-const inside = (x: number, y: number, r: Rect) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h;
-
-/** Largest value within `r` pixels, at full strength or fading with distance. */
-function grow(from: Float32Array, w: number, h: number, r: number, falloff: boolean): Float32Array {
-    const to = new Float32Array(from.length);
-    for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
-            let m = 0;
-            for (let dy = -r; dy <= r; dy++) {
-                const yy = y + dy;
-                if (yy < 0 || yy >= h) continue;
-                for (let dx = -r; dx <= r; dx++) {
-                    const xx = x + dx;
-                    if (xx < 0 || xx >= w || dx * dx + dy * dy > r * r + r) continue;
-                    const v = from[yy * w + xx];
-                    if (v <= m) continue;
-                    m = Math.max(m, falloff ? v * (1 - Math.hypot(dx, dy) / (r + 1)) : v);
-                }
-            }
-            to[y * w + x] = m;
-        }
-    }
-    return to;
-}
-
-/**
- * Pick the pixels of `rect` that may move, grow them by `radius` at full strength (so a leaf's
- * dark outline and veins move with it and nothing slides under its outline), soften the rim
- * over `soft` pixels, and keep the rectangle's own border still. Written into `into` (the whole
- * painting) where larger.
- */
-function addMask(
-    data: Uint8ClampedArray,
-    into: Float32Array,
-    rect: Rect,
-    pick: (r: number, g: number, b: number, x: number, y: number) => number,
-    radius: number,
-    soft: number,
-) {
-    const mask = new Float32Array(rect.w * rect.h);
-    for (let j = 0; j < rect.h; j++) {
-        for (let i = 0; i < rect.w; i++) {
-            const x = rect.x + i;
-            const y = rect.y + j;
-            const o = (y * PAINTING_W + x) * 4;
-            mask[j * rect.w + i] = pick(data[o], data[o + 1], data[o + 2], x, y);
-        }
-    }
-    const grown = grow(grow(mask, rect.w, rect.h, radius, false), rect.w, rect.h, soft, true);
-    for (let j = 0; j < rect.h; j++) {
-        for (let i = 0; i < rect.w; i++) {
-            const edge = Math.min(i, j, rect.w - 1 - i, rect.h - 1 - j);
-            const v = grown[j * rect.w + i] * smooth(1, 6, edge);
-            const k = (rect.y + j) * PAINTING_W + rect.x + i;
-            if (v > into[k]) into[k] = v;
-        }
-    }
 }
 
 /**
@@ -342,18 +263,18 @@ export function buildWeights(scene: Phaser.Scene): boolean {
         { x: 350, y: 0, w: 120, h: 70 }, // ivy by the roof
     ];
     for (const rect of leafRects) {
-        addMask(data, leaves, rect, (r, g, b, x, y) => (inside(x, y, lampLit) ? 0 : leafiness(r, g, b)), 2, 2);
+        addMask(data, leaves, PAINTING_W, rect, (r, g, b, x, y) => (inside(x, y, lampLit) ? 0 : leafiness(r, g, b)), 2, 2);
     }
     // Tree crowns; the barn and the windmill tower never move, nor the lantern and its bracket.
     const keepStill: Rect[] = [
         { x: 820, y: 250, w: 220, h: 110 },
         { x: 1150, y: 215, w: 75, h: 140 },
     ];
-    addMask(data, trees, { x: 800, y: 215, w: 652, h: 140 }, (r, g, b, x, y) => {
+    addMask(data, trees, PAINTING_W, { x: 800, y: 215, w: 652, h: 140 }, (r, g, b, x, y) => {
         if (keepStill.some((rect) => inside(x, y, rect))) return 0;
         return treeness(r, g, b) * smooth(330, 285, y);
     }, 2, 2);
-    addMask(data, trees, { x: 316, y: 0, w: 584, h: 270 }, (r, g, b, x, y) => {
+    addMask(data, trees, PAINTING_W, { x: 316, y: 0, w: 584, h: 270 }, (r, g, b, x, y) => {
         if (x < 350 && y > 40) return 0;
         // The trunk side stays put; the far branches move most.
         return treeness(r, g, b) * smooth(40, 260, Math.hypot(x - 330, y - 150));
@@ -372,7 +293,7 @@ export function buildWeights(scene: Phaser.Scene): boolean {
         sctx.closePath();
         sctx.fill();
         const fill = sctx.getImageData(0, 0, PAINTING_W, PAINTING_H).data;
-        addMask(fill, lantern, lanternRect, (r) => r / 255, 2, 4);
+        addMask(fill, lantern, PAINTING_W, lanternRect, (r) => r / 255, 2, 4);
     }
 
     const out = ctx.createImageData(PAINTING_W, PAINTING_H);

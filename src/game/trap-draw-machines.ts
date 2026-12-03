@@ -9,6 +9,9 @@ import { TRAP_TIMING } from './traps';
 
 /** Drawing for the machines set: belt, scales, magnet, noise, bait, crow, rusty spring, mirror, cage clock. */
 
+/** Share of the lift bridge picture's height from its top down to the hand rope at the middle. */
+const BRIDGE_SAG = 0.5;
+
 const cellX = (c: number) => ORIGIN_X + c * TILE;
 const cellY = (r: number) => ORIGIN_Y + r * TILE;
 const GOLD = 0xe3b23c;
@@ -85,7 +88,8 @@ export function drawMachines(d: DrawCtx) {
         const pan = d.art.put('under', 'scales-pan', px, py + 6, 46);
         const bridge = d.art.put('under', 'lift-bridge', mid, by - 2, bx1 - bx0 + 8, 0.5, 0.78);
         const ring = py + 6 - pan.displayHeight + 3;
-        const ropeTop = by - 2 - bridge.displayHeight * 0.78 + 2;
+        // The bridge sags: in its middle the hand rope runs half the picture lower than its posts' tops.
+        const ropeTop = by - 2 - bridge.displayHeight * (0.78 - BRIDGE_SAG);
         o.lineStyle(1.5, 0x9a8b7b, 0.9);
         o.lineBetween(px, ring, px, pulleyY);
         o.lineBetween(px, pulleyY, mid, pulleyY);

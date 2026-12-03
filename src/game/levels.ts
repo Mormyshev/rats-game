@@ -6,7 +6,7 @@ import { allChapterLevels } from './chapters';
 import { autoTraps } from './workshop';
 
 const TILES = new Set(['.', '#', 'H', 'h', 'G', 'g', 'X', 'Z', 'W', 'w', '>', '<', '^', 'v', 'F', ...TRAP_MARKS]);
-const TOOL_KEYS = ['block', 'spring', 'ladder', 'ramp', 'fan', 'gate', 'hay', 'plank', 'catapult', 'lantern'] as const;
+const TOOL_KEYS = ['block', 'spring', 'ladder', 'ramp', 'fan', 'gate', 'hay', 'plank', 'catapult', 'lantern', 'umbrella', 'hourglass', 'cheese'] as const;
 
 export interface LevelPatch {
     name: string;

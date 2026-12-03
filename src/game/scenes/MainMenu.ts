@@ -2,10 +2,11 @@ import * as Phaser from 'phaser';
 import { addBackground, BG_MENU, STUDIO_LOGO } from '../assets';
 import { EventBus } from '../EventBus';
 import { MenuMotion } from '../menu-motion';
+import { createMenuTitle } from '../menu-title';
 import { createPlayButton } from '../play-button';
 import { play as playSound, playMusic } from '../sfx';
 import { openSoundPanel } from '../sound-panel';
-import { DISPLAY, GOLD_HEX, H, MUTED_HEX, W } from '../theme';
+import { DISPLAY, H, MUTED_HEX, W } from '../theme';
 import { createButton, onKey } from '../widgets';
 import { gameReady } from '../yandex';
 
@@ -15,6 +16,7 @@ export class MainMenu extends Phaser.Scene {
     private motion!: MenuMotion;
     private leaving = false;
     private playButton!: { update: (delta: number) => void };
+    private title!: { update: (delta: number) => void };
     private panelOpen = false;
 
     constructor() {
@@ -31,20 +33,13 @@ export class MainMenu extends Phaser.Scene {
         // Wind, the rat, the windmill, the stars and the lantern's light (see menu-motion.ts).
         this.motion = new MenuMotion(this, 0);
 
-        const title = this.add.text(W / 2, 580, GAME_TITLE, {
-            fontFamily: DISPLAY,
-            fontSize: '80px',
-            color: GOLD_HEX,
-        }).setOrigin(0.5).setDepth(3);
-        title.setResolution(2);
-        title.setLetterSpacing(4);
-        title.setShadow(0, 4, '#1a0e05', 8, false, true);
-
-        this.add.text(W / 2, 708, 'выведи всех крыс из норы в клетку', {
+        const subtitle = this.add.text(W / 2, 708, 'выведи всех крыс из норы в клетку', {
             fontFamily: DISPLAY,
             fontSize: '18px',
             color: MUTED_HEX,
         }).setOrigin(0.5).setAlpha(0.85).setDepth(3);
+        // The title's letters drop in one by one; fireflies and a low mist drift over the yard.
+        this.title = createMenuTitle(this, GAME_TITLE, 580, 80, 3, subtitle);
 
         const play = () => {
             if (this.leaving || this.panelOpen) return;
@@ -84,6 +79,7 @@ export class MainMenu extends Phaser.Scene {
 
     update(_time: number, delta: number) {
         this.motion.update(delta);
+        this.title.update(delta);
         this.playButton.update(delta);
     }
 }

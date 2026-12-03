@@ -11,6 +11,12 @@ import type { HatId } from './wallet';
 
 interface Anchor { x: number; y: number; angle: number; scale: number; alpha: number }
 
+/**
+ * The anchors mark the top of the ear; a hat sits lower, on the crown of the head between the ear and
+ * the eye. Source rat-frame pixels in the head's tilted space: forward, and down.
+ */
+const SEAT = { forward: 1.5, down: 5 };
+
 /** Atlas frame names of the rat sheets, mapped to the motions in hat-anchors.json. */
 const MOTIONS: Array<[RegExp, string]> = [
     [/^rat-run-(\d+)$/, 'run'],
@@ -48,8 +54,8 @@ export function placeHat(hat: Phaser.GameObjects.Image, rat: Phaser.GameObjects.
     const side = flip ? -1 : 1;
     // The head's tilt, mirrored with the rat; the hat's own offset is measured in that tilted space.
     const tilt = (side * anchor.angle * Math.PI) / 180;
-    const ox = side * spec.offsetX;
-    const oy = spec.offsetY;
+    const ox = side * (spec.offsetX + SEAT.forward);
+    const oy = spec.offsetY + SEAT.down;
     const hx = (flip ? fw - anchor.x : anchor.x) + ox * Math.cos(tilt) - oy * Math.sin(tilt);
     const hy = anchor.y + ox * Math.sin(tilt) + oy * Math.cos(tilt);
     // From the rat's origin, through its scale (squash included) and its lean.

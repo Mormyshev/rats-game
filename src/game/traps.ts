@@ -13,7 +13,7 @@
  * Every timing counts world time from «Пуск», so a run is the same every time it is played.
  */
 import {
-    CATAPULT_STEPS, computeLaunch, FALL_MS, FAN_STEPS, HOP_MS, isSolid, ratProgress, WALK_MS,
+    CATAPULT_STEPS, computeLaunch, FALL_MS, FAN_STEPS, hasDir, HOP_MS, isSolid, ratProgress, WALK_MS,
     type Dir, type Item, type Rat, type World,
 } from './logic';
 import { COLS, ROWS } from './theme';
@@ -294,7 +294,7 @@ export class Traps {
             for (let r = mirror.r0; r <= mirror.r1; r++) {
                 for (let c = mirror.c0; c <= mirror.c1; c++) {
                     const item = world.items[r][c];
-                    if (!item || item.kind === 'block' || item.kind === 'ladder' || item.kind === 'hay' || item.kind === 'plank' || item.kind === 'lantern') continue;
+                    if (!item || !hasDir(item)) continue;
                     mirror.looks.set(`${c},${r}`, item.dir);
                     item.dir = item.dir === 1 ? -1 : 1;
                 }
@@ -904,12 +904,15 @@ export class Traps {
                 if (from === undefined) continue;
                 cliff.from.delete(rat.id);
                 if (rat.r - from < cliff.deadly) continue;
+                // Under an open umbrella a rat drifts down and lands softly from any height.
+                if (rat.glided) continue;
                 if (world.items[rat.r]?.[rat.c]?.kind === 'hay') {
                     cliff.soft.set(rat.id, now);
                     this.emit('soft-landing', rat.c, rat.r);
                 } else {
                     kill(world, rat);
-                    this.emit('splat', rat.c, rat.r, `cliff@${rat.c},${rat.r}`);
+                    // Not a hidden trap: every level shows its deadly height, so the loss counts.
+                    this.emit('splat', rat.c, rat.r);
                 }
             }
         }

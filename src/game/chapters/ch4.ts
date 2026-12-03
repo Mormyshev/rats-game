@@ -78,6 +78,7 @@ export const CH4: Designed[] = [
         kit: kit({ spring: 1, ramp: 1, hay: 1, fan: 1, block: 1 }),
         traps: { draft: { period: 1800, on: 1400, offset: 0 } },
         quota: 3,
+        fall: 5,
         fix: [at('hay', 8, 7), at('spring', 10, 7), at('ramp', 17, 7)],
         baits: [
             [at('spring', 10, 7), at('ramp', 17, 7)],
@@ -108,6 +109,7 @@ export const CH4: Designed[] = [
         ]),
         kit: kit({ spring: 1, block: 1, gate: 1, fan: 1, plank: 1 }),
         quota: 3,
+        fall: 5,
         fix: [at('block', 13, 6), at('spring', 14, 6, -1), at('gate', 4, 10)],
         baits: [
             [at('spring', 14, 6, -1), at('gate', 4, 10)],
@@ -167,6 +169,7 @@ export const CH4: Designed[] = [
         ]),
         kit: kit({ fan: 1, gate: 1, plank: 1, spring: 1, block: 1 }),
         quota: 3,
+        fall: 6,
         fix: [at('fan', 5, 4), at('gate', 8, 9, -1), at('plank', 3, 9)],
         baits: [
             [at('gate', 6, 9, -1), at('plank', 3, 9)],
@@ -234,6 +237,7 @@ export const CH4: Designed[] = [
         kit: kit({ gate: 1, plank: 1, ramp: 1, spring: 1, block: 1 }),
         traps: { water: { c0: 9, c1: 19, floor: 10, rim: 6 } },
         quota: 3,
+        fall: 6,
         fix: [at('gate', 9, 9, -1), at('plank', 5, 9), at('ramp', 3, 9, -1)],
         baits: [
             [at('plank', 5, 9), at('ramp', 3, 9, -1)],
@@ -265,6 +269,7 @@ export const CH4: Designed[] = [
         kit: kit({ fan: 1, plank: 1, gate: 1, spring: 1, ramp: 1 }),
         traps: { belt: { dir: -1 } },
         quota: 3,
+        fall: 5,
         fix: [at('fan', 6, 5), at('plank', 9, 5), at('gate', 15, 9, -1)],
         baits: [
             [at('fan', 6, 5), at('gate', 15, 9, -1)],
@@ -296,6 +301,7 @@ export const CH4: Designed[] = [
         kit: kit({ spring: 1, plank: 1, ramp: 1, block: 1, fan: 1 }),
         traps: { magnet: [20, 1] },
         quota: 3,
+        fall: 5,
         fix: [at('spring', 11, 8, -1), at('plank', 12, 8), at('ramp', 3, 8, -1)],
         baits: [
             [at('spring', 11, 8, -1), at('ramp', 3, 8, -1)],
@@ -327,6 +333,7 @@ export const CH4: Designed[] = [
         kit: kit({ ramp: 2, plank: 1, spring: 1, block: 1 }),
         traps: { noise: { limit: 3 } },
         quota: 3,
+        fall: 5,
         fix: [at('ramp', 9, 8), at('ramp', 10, 7), at('plank', 17, 6)],
         baits: [
             [at('spring', 8, 8), at('plank', 17, 6)],
@@ -482,6 +489,7 @@ export const CH4: Designed[] = [
         kit: kit({ spring: 1, gate: 1, hay: 1, fan: 1, block: 1, plank: 1 }),
         traps: { belt: { dir: 1 }, draft: { period: 1800, on: 1400, offset: 0 }, cageTimer: 8600 },
         quota: 3,
+        fall: 6,
         fix: [at('spring', 13, 3, -1), at('gate', 3, 8), at('hay', 8, 8), at('fan', 10, 8)],
         baits: [
             [at('gate', 3, 8), at('hay', 8, 8), at('fan', 10, 8)],

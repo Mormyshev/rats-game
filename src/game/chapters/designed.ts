@@ -18,6 +18,11 @@ export interface Designed {
     kit: Kit;
     traps?: TrapConfig;
     quota: number;
+    /**
+     * A fall of this many cells or more kills (DEADLY_FALL unless set). Set per level to the
+     * strictest height its own build survives, so long falls kill wherever they are not the way.
+     */
+    fall?: number;
     spawnEvery?: number;
     /** The build that wins. */
     fix: TrapStep[];
@@ -25,9 +30,12 @@ export interface Designed {
     baits: TrapStep[][];
 }
 
+/** Pieces with no facing (as UNDIRECTED in logic.ts; kept here so the level files need not import the engine). */
+const STILL: ReadonlyArray<string> = ['block', 'ladder', 'hay', 'plank', 'lantern', 'umbrella', 'hourglass', 'cheese'];
+
 /** A piece at a cell; directed pieces face right unless `dir` is -1. */
 export const at = (kind: TrapStep['item']['kind'], c: number, r: number, dir: 1 | -1 = 1): TrapStep =>
-    ({ c, r, item: kind === 'block' || kind === 'ladder' || kind === 'hay' || kind === 'plank' || kind === 'lantern' ? { kind } : { kind, dir } } as TrapStep);
+    ({ c, r, item: STILL.includes(kind) ? { kind } : { kind, dir } } as TrapStep);
 
 /** A level map: 12 rows of 22 cells (the level checker reports a map of the wrong size). */
 export function map(rows: string[]): string[] {
@@ -38,6 +46,14 @@ export function map(rows: string[]): string[] {
 export function mapProblem(rows: string[]): string | null {
     if (rows.length === ROWS && rows.every((row) => row.length === COLS)) return null;
     return `the map must be ${ROWS} rows of ${COLS} cells: ${rows.length} rows, lengths ${rows.map((row) => row.length).join(',')}`;
+}
+
+/** Unless a level says otherwise, a fall of this many cells or more kills (a hay bale saves the rat). */
+export const DEADLY_FALL = 4;
+
+/** A level's own rules with its deadly fall height; a level that sets its cliff itself keeps it. */
+export function withFall(traps: TrapConfig | undefined, fall = DEADLY_FALL): TrapConfig {
+    return traps?.cliff ? traps : { ...(traps ?? {}), cliff: { deadly: fall } };
 }
 
 /** Level ids: (zone - 1) * 20 + number. */
@@ -55,6 +71,6 @@ export function chapterLevels(zone: number, list: Designed[]): LevelDef[] {
         spawnEvery: level.spawnEvery ?? 880,
         guide: [],
         rows: level.rows,
-        traps: level.traps,
+        traps: withFall(level.traps, level.fall),
     }));
 }

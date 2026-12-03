@@ -6,6 +6,7 @@ import { board, cage, kit, mass, pit, put, span, type Kit } from './board';
 import type { LevelDef } from './levels';
 import type { TrapStep } from './trap-scenes';
 import type { TrapConfig } from './traps';
+import { withFall } from './chapters/designed';
 
 export const TUTORIAL_ZONE = 5;
 
@@ -77,14 +78,26 @@ function highBurrow(): string[] {
     return rows;
 }
 
+/** A wall hangs over a pit just ahead of the burrow and drops into it as a bridge, a little after «Пуск». */
+function slowBridge(): string[] {
+    const rows = yard();
+    pit(rows, [5], 7);
+    put(rows, 0, 5, 'W');
+    for (let r = 1; r <= 7; r++) put(rows, r, 5, 'w');
+    return rows;
+}
+
 function widePit(): string[] {
     const rows = yard();
     pit(rows, [7, 8, 9, 10, 11, 12, 13], 7);
     return rows;
 }
 
+/** Pieces with no facing (as UNDIRECTED in logic.ts; kept here so the level files need not import the engine). */
+const STILL: ReadonlyArray<string> = ['block', 'ladder', 'hay', 'plank', 'lantern', 'umbrella', 'hourglass', 'cheese'];
+
 const at = (kind: TrapStep['item']['kind'], c: number, r: number, dir: 1 | -1 = 1): TrapStep =>
-    ({ c, r, item: kind === 'block' || kind === 'ladder' || kind === 'hay' || kind === 'plank' || kind === 'lantern' ? { kind } : { kind, dir } } as TrapStep);
+    ({ c, r, item: STILL.includes(kind) ? { kind } : { kind, dir } } as TrapStep);
 
 const LESSONS: Lesson[] = [
     {
@@ -132,6 +145,18 @@ const LESSONS: Lesson[] = [
         rows: (() => { const r = yard(); pit(r, [11], 7); return r; })(), kit: kit({ lantern: 1, block: 1 }),
         fix: [at('lantern', 8, 6), at('block', 11, 7)], traps: { dark: true },
     },
+    {
+        name: 'Зонтик', card: 'Плавный спуск', hint: 'Крыса берёт зонтик на бегу и плавно спускается с любой высоты',
+        rows: highBurrow(), kit: kit({ umbrella: 1 }), fix: [at('umbrella', 3, 2)], traps: { cliff: { deadly: 4 } },
+    },
+    {
+        name: 'Песочные часы', card: 'Не спеши', hint: 'Часы держат крысу секунду. Пусть плита сначала ляжет мостом',
+        rows: slowBridge(), kit: kit({ hourglass: 1 }), fix: [at('hourglass', 3, 6)],
+    },
+    {
+        name: 'Сыр-приманка', card: 'Крыса идёт на запах', hint: 'Сыр учуют за четыре клетки, если между ними нет стены',
+        rows: backward(), kit: kit({ cheese: 1 }), fix: [at('cheese', 4, 6)],
+    },
 ];
 
 export function tutorialLevels(): LevelDef[] {
@@ -148,7 +173,7 @@ export function tutorialLevels(): LevelDef[] {
         spawnEvery: 880,
         guide: [],
         rows: lesson.rows,
-        traps: lesson.traps,
+        traps: withFall(lesson.traps),
         tutorial: true,
     }));
 }

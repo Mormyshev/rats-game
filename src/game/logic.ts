@@ -3,7 +3,7 @@ import { LevelDef } from './levels';
 import { hasTraps, plainTile, Traps } from './traps';
 
 export type Dir = 1 | -1;
-export const TOOLS = ['block', 'spring', 'ladder', 'ramp', 'fan', 'gate', 'hay', 'plank', 'catapult', 'lantern'] as const;
+export const TOOLS = ['block', 'spring', 'ladder', 'ramp', 'fan', 'gate', 'hay', 'plank', 'catapult', 'lantern', 'umbrella', 'hourglass', 'cheese'] as const;
 export type Tool = (typeof TOOLS)[number];
 export type Item =
     | { kind: 'block' }
@@ -11,6 +11,9 @@ export type Item =
     | { kind: 'hay' }
     | { kind: 'plank' }
     | { kind: 'lantern' }
+    | { kind: 'umbrella' }
+    | { kind: 'hourglass' }
+    | { kind: 'cheese' }
     | { kind: 'spring'; dir: Dir }
     | { kind: 'ramp'; dir: Dir }
     | { kind: 'fan'; dir: Dir }
@@ -18,9 +21,12 @@ export type Item =
     | { kind: 'catapult'; dir: Dir };
 export type PlaceResult = 'placed' | 'removed' | 'flipped' | 'nope';
 
+/** Pieces with no way to face: they act the same whichever side a rat comes from. */
+export const UNDIRECTED: ReadonlyArray<Tool> = ['block', 'ladder', 'hay', 'plank', 'lantern', 'umbrella', 'hourglass', 'cheese'];
+
 export function makeItem(tool: Tool, dir: Dir = 1): Item {
-    if (tool === 'block' || tool === 'ladder' || tool === 'hay' || tool === 'plank' || tool === 'lantern') return { kind: tool };
-    return { kind: tool, dir };
+    if (UNDIRECTED.includes(tool)) return { kind: tool } as Item;
+    return { kind: tool, dir } as Item;
 }
 
 export function itemDir(item: Item): Dir {
@@ -40,6 +46,15 @@ export const SIM_STEP_MS = 16;
 export const WALK_MS = 220;
 export const FALL_MS = 90;
 export const HOP_MS = 110;
+/** A rat under an open umbrella drifts down a cell in this long, and lands safely from any height. */
+export const GLIDE_MS = 300;
+/** A rat stops at the hourglass for this long while the sand runs through. */
+export const HOURGLASS_MS = 1000;
+/** The cheese lure: smelt this many cells along the floor with nothing in between. */
+export const CHEESE_RANGE = 4;
+/** A rat that smells cheese stops to sniff, then turns; eating it takes a moment more. */
+export const SNIFF_MS = 260;
+export const NIBBLE_MS = 640;
 
 /** Arc of a spring: four tiles forward, up and back down to the same height. */
 export const HOP_STEPS: ReadonlyArray<readonly [number, number]> = [
@@ -90,6 +105,16 @@ export interface Rat {
     skip: boolean;
     /** Going down a ladder: it was boxed in at the top, so it climbs back down instead of waiting there. */
     down?: boolean;
+    /** Carries an umbrella: its next fall is a slow, safe glide, after which the umbrella is spent. */
+    umbrella?: boolean;
+    /** The current (or last) fall was under an open umbrella. */
+    glided?: boolean;
+    /** The hourglass cell it has already waited at, so it walks on once the sand has run. */
+    waited?: string;
+    /** Cheese cells it has had a bite of: it smells those no more. */
+    fed?: Set<string>;
+    /** What it is doing at a piece, for the drawing: waiting, sniffing or nibbling, since world time `at`. */
+    busy?: { what: 'wait' | 'sniff' | 'nibble'; at: number };
     saved: boolean;
     died: boolean;
     exit: number;
@@ -171,9 +196,18 @@ export interface World {
     time: number;
     running: boolean;
     finished: null | 'win' | 'lose';
+    /** Why a run was lost when no rat died: the rats went round in circles (see LOOP_MS). */
+    lostBy: null | 'loop';
+    /** Spawned, saved and lost at the last change, and the world time of that change. */
+    progress: string;
+    quietSince: number;
     nextId: number;
     /** Hidden traps and level machines, when the level has any (traps.ts). */
     traps: Traps | null;
+    /** World time of «Пуск»: the falling walls hang for a moment counted from it, not from the level opening. */
+    runAt: number;
+    /** Pieces in use this run, keyed "c,r": when an umbrella was last taken or a cheese last bitten, and how often. */
+    used: Map<string, { at: number; count: number }>;
 }
 
 export function createWorld(source: LevelDef): World {
@@ -215,8 +249,13 @@ export function createWorld(source: LevelDef): World {
         time: 0,
         running: false,
         finished: null,
+        lostBy: null,
+        progress: '',
+        quietSince: 0,
         nextId: 1,
         traps: null,
+        used: new Map(),
+        runAt: 0,
     };
     if (hasTraps(marks, source.traps)) world.traps = new Traps(world, marks, source.traps);
     return world;
@@ -225,6 +264,7 @@ export function createWorld(source: LevelDef): World {
 export function startRun(world: World) {
     if (world.running || world.finished) return;
     world.running = true;
+    world.runAt = world.time;
     world.spawnAcc = world.level.spawnEvery - 260;
 }
 
@@ -261,7 +301,7 @@ function wallSeals(world: World, c: number, r: number): boolean {
 /** Pixel shift in tiles: a hover before the run, then a slide toward the next row. */
 export function slabSlide(world: World, slab: Slab, elapsed: number): number {
     if (!world.running) return Math.sin(elapsed / 240) * 0.07;
-    if (slabSealed(slab) || world.time < SLAB_HANG || slab.acc <= 0) return 0;
+    if (slabSealed(slab) || world.time - world.runAt < SLAB_HANG || slab.acc <= 0) return 0;
     return Math.min(1, slab.acc / SLAB_STEP);
 }
 
@@ -505,7 +545,7 @@ function tickSaws(world: World, dt: number) {
 }
 
 function tickSlabs(world: World, dt: number) {
-    if (world.time < SLAB_HANG) return;
+    if (world.time - world.runAt < SLAB_HANG) return;
     for (const slab of world.slabs) {
         if (slabSealed(slab)) continue;
         if (!canDrop(world, slab)) {
@@ -640,7 +680,7 @@ export function handleCell(world: World, c: number, r: number, tool: Tool, butto
 }
 
 function duration(rat: Rat): number {
-    if (rat.kind === 'fall') return FALL_MS;
+    if (rat.kind === 'fall') return rat.glided ? GLIDE_MS : FALL_MS;
     if (rat.kind === 'hop') return HOP_MS;
     return WALK_MS;
 }
@@ -668,6 +708,78 @@ function startMove(rat: Rat, c: number, r: number, kind: Rat['kind']) {
     rat.kind = kind;
     rat.t = 0;
     rat.moving = true;
+    if (kind === 'fall') rat.glided = !!rat.umbrella;
+    rat.busy = undefined;
+}
+
+/** Floor under the rat here: solid ground, or a plank laid in its own cell. */
+function standing(world: World, rat: Rat): boolean {
+    const below = rat.r + 1;
+    return below < ROWS && (isSolid(world, rat.c, below) || world.items[rat.r][rat.c]?.kind === 'plank');
+}
+
+function markUsed(world: World, key: string) {
+    const was = world.used.get(key);
+    world.used.set(key, { at: world.time, count: (was?.count ?? 0) + 1 });
+}
+
+/** Cheese a rat standing here can smell: on its floor, within range, nothing solid in between, not yet tasted. */
+export function smeltCheese(world: World, c0: number, r: number, fed?: Set<string>): number | null {
+    for (let d = 1; d <= CHEESE_RANGE; d++) {
+        for (const side of [-1, 1] as const) {
+            const c = c0 + side * d;
+            if (c < 0 || c >= COLS) continue;
+            if (world.items[r][c]?.kind !== 'cheese' || fed?.has(`${c},${r}`)) continue;
+            let clear = true;
+            for (let x = Math.min(c0, c) + 1; x < Math.max(c0, c); x++) if (isSolid(world, x, r)) clear = false;
+            if (clear) return c;
+        }
+    }
+    return null;
+}
+
+/**
+ * The umbrella, the hourglass and the cheese, for a rat that has just reached a cell. True when the
+ * rat stops here for now (it waits, sniffs or eats); the usual rules run once it is done.
+ */
+function newPieces(world: World, rat: Rat, item: Item | null): boolean {
+    const key = `${rat.c},${rat.r}`;
+    // Each rat takes an umbrella from the stand in passing (even falling past it); another rises in its place.
+    if (item?.kind === 'umbrella' && !rat.umbrella) {
+        markUsed(world, key);
+        rat.umbrella = true;
+        rat.glided = false;
+    }
+    const floor = standing(world, rat);
+    // Down safely under the umbrella: it folds and is gone.
+    if (floor && rat.umbrella && rat.glided) rat.umbrella = false;
+    if (item?.kind !== 'hourglass') rat.waited = undefined;
+    if (!floor) return false;
+    if (item?.kind === 'hourglass' && rat.waited !== key) {
+        rat.waited = key;
+        rat.hold = HOURGLASS_MS;
+        rat.busy = { what: 'wait', at: world.time };
+        return true;
+    }
+    // A bite of each cheese for each rat: then it walks on the way it came, no longer drawn by it.
+    if (item?.kind === 'cheese' && !rat.fed?.has(key)) {
+        rat.fed = new Set([...(rat.fed ?? []), key]);
+        markUsed(world, key);
+        rat.hold = NIBBLE_MS;
+        rat.busy = { what: 'nibble', at: world.time };
+        return true;
+    }
+    const cheese = smeltCheese(world, rat.c, rat.r, rat.fed);
+    if (cheese !== null) {
+        const toward: Dir = cheese > rat.c ? 1 : -1;
+        if (rat.dir !== toward) {
+            rat.dir = toward;
+            rat.hold = SNIFF_MS;
+            rat.busy = { what: 'sniff', at: world.time };
+            return true;
+        }
+    }
+    return false;
 }
 
 function saveRat(world: World, rat: Rat) {
@@ -701,6 +813,7 @@ function decide(world: World, rat: Rat) {
     }
 
     const item = world.items[rat.r][rat.c];
+    if (newPieces(world, rat, item)) return;
     const launcher = item?.kind === 'spring' || item?.kind === 'fan' || item?.kind === 'ramp' || item?.kind === 'catapult';
     if (!launcher) rat.skip = false;
 
@@ -836,6 +949,7 @@ function tickRat(world: World, rat: Rat, dt: number) {
         rat.hold -= dt;
         if (rat.hold > 0) return;
         rat.hold = 0;
+        rat.busy = undefined;
     }
     decide(world, rat);
 }
@@ -895,6 +1009,25 @@ export function tick(world: World, dt: number) {
 
     if (world.saved >= world.level.quota) world.finished = 'win';
     else if (world.dead > 0) world.finished = 'lose';
+    else noticeLoop(world);
+}
+
+/**
+ * Every rat is out, and for this long none has reached the cage or been lost: they are going round
+ * in circles and never will. No winning build of any level is quiet for more than about 10.5 s.
+ */
+export const LOOP_MS = 20000;
+
+function noticeLoop(world: World) {
+    const progress = `${world.spawned}/${world.saved}/${world.dead}`;
+    if (progress !== world.progress) {
+        world.progress = progress;
+        world.quietSince = world.time;
+        return;
+    }
+    if (world.spawned < world.level.quota || world.time - world.quietSince < LOOP_MS) return;
+    world.finished = 'lose';
+    world.lostBy = 'loop';
 }
 
 /**

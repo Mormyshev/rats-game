@@ -21,6 +21,8 @@ export function zoneOpen(zone: ZoneInfo, stars: Record<number, number>): boolean
     const before = zoneBefore(zone);
     if (!before) return true;
     if (zone.supporter && (isSupporter() || openedByPurchase(zone.id))) return true;
+    // A chapter once played in stays open, even when new levels are added to the one before it.
+    if (levelsIn(zone.id).some((level) => stars[level.id] !== undefined)) return true;
     return zonePassed(before.id, stars);
 }
 

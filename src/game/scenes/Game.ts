@@ -14,12 +14,15 @@ import {
     itemDir,
     makeItem,
     previewCells,
+    ratProgress,
     slideCovers,
     startRun,
     tick,
     TOOLS,
     FALL_MS,
     HOP_MS,
+    HOURGLASS_MS,
+    SNIFF_MS,
     Tool,
     traceLadderExits,
     SIM_STEP_MS,
@@ -30,6 +33,8 @@ import {
     type Rat,
 } from '../logic';
 import { RatCinema } from '../rat-cinema';
+import { DecorView } from '../decor';
+import { deadlyLips, drawFallMarks } from '../fall-marks';
 import { TrapView } from '../trap-view';
 import { drawHat } from '../hats';
 import { addSaved, checkAchievements, chefBonus, equippedHat, hasHat, noteTrap, wornFur } from '../wallet';
@@ -89,6 +94,28 @@ const PIECE_SHEETS = {
     ramp: { count: 8, hit: 1 },
 } as const;
 type PieceSheet = keyof typeof PIECE_SHEETS | 'catapult';
+/**
+ * The umbrella, hourglass and cheese live on their own: a loop while they wait (frames, ms a
+ * frame), and a one-off when used (the umbrella pulled out, the hourglass turned, the cheese
+ * eaten), which holds its last frame.
+ */
+const LIVE_PIECES = {
+    umbrella: { idle: 'umbrella-idle', idleFrames: 8, idleMs: 100, used: 'umbrella-take', usedFrames: 8, usedMs: 42 },
+    hourglass: { idle: 'hourglass-idle', idleFrames: 8, idleMs: 100, used: 'hourglass-flip', usedFrames: 16, usedMs: HOURGLASS_MS / 16 },
+    cheese: { idle: 'cheese-smell', idleFrames: 12, idleMs: 90, used: 'cheese-bite', usedFrames: 8, usedMs: 70 },
+} as const;
+/** Bites the cheese shows: frames 1-3 of its bite sheet, each smaller. */
+const CHEESE_BITES = 3;
+/** Rat poses at the new pieces (120x72 like the run): waiting at the hourglass, sniffing, nibbling. */
+const WAIT_FRAME_MS = 100;
+const NIBBLE_FRAME_MS = 80;
+/** The glide sheet: 0-2 the umbrella opens, 3-8 the drifting loop; the body sits at 96,132 of 192. */
+const GLIDE_OPEN = 3;
+const GLIDE_LOOP = 6;
+const GLIDE_FRAME_MS = 70;
+const GLIDE_PIVOT = 132 / 192;
+/** Height of a rat's body above its feet (the glide sheet is pinned there, like the shaft fall). */
+const RAT_BODY = 13;
 /** Effect sheets: frames, and the size drawn (game pixels across the whole cell of the sheet). */
 const FX = {
     'fx-place': { count: 8, width: 68, depth: 3.2 },
@@ -117,6 +144,8 @@ const HINT_MAX_H = 46;
 /** Room for the level name in the top bar: right of the sound button, left of the rat counter. */
 const TITLE_LEFT = 516;
 const TITLE_RIGHT = 958;
+/** With the deadly height shown in the top bar, the title stops short of it. */
+const TITLE_RIGHT_WITH_FALL = 900;
 /** Toolbar slots: the full spacing, and the room a big kit packs into. */
 const TOOL_PITCH = 112;
 const TOOLS_ROOM = 680;
@@ -222,6 +251,8 @@ export class Game extends Phaser.Scene {
     private effects: Array<{ sheet: FxSheet; start: number; image: Phaser.GameObjects.Image }> = [];
     /** Each rat's way last frame, to see the moment a gate or a box turns it. */
     private ratDirs = new Map<number, Dir>();
+    /** World time each rat's glide began, while it drifts under its umbrella. */
+    private glideAt = new Map<number, number>();
     private savedSeen = new Set<number>();
     /** World time the cage door started to shut on a win; null before. */
     private doorCloseAt: number | null = null;
@@ -241,6 +272,7 @@ export class Game extends Phaser.Scene {
     /** The last paw contact heard for each rat, so each one ticks once. */
     private stepKeys = new Map<number, string>();
     private cinema!: RatCinema;
+    private decor!: DecorView;
     private trapView: TrapView | null = null;
     /** The level as loaded, trap marks and all (the world runs on a plain copy). */
     private source!: LevelDef;
@@ -288,6 +320,7 @@ export class Game extends Phaser.Scene {
         this.pieceAnims = new Map();
         this.effects = [];
         this.ratDirs = new Map();
+        this.glideAt = new Map();
         this.savedSeen = new Set();
         this.doorCloseAt = null;
         this.ratMoves = new Map();
@@ -313,6 +346,7 @@ export class Game extends Phaser.Scene {
         useLook(LOOKS[look]);
         playMusic(look === 'cellar' ? 'cellar' : look === 'pantry' ? 'trials' : 'yard');
         addBackground(this, lookBackground(this));
+        this.decor = new DecorView(this, look, level.name);
         this.view = new BoardView(this, lookLevel(level));
         this.view.setFur(furTexture(this, wornFur()));
         const traps = this.world.traps;
@@ -342,8 +376,18 @@ export class Game extends Phaser.Scene {
         name.setFontSize(28).setShadow(0, 2, '#000000', 4, false, true);
         // The name sits between the sound button and the rat counter: a long one gets a smaller
         // font, and moves off the centre rather than under a button.
-        for (let size = 28; size > 18 && name.width > TITLE_RIGHT - TITLE_LEFT; size -= 2) name.setFontSize(size - 2);
-        name.setX(Math.max(TITLE_LEFT + name.width / 2, Math.min(TITLE_RIGHT - name.width / 2, W / 2)));
+        const deadly = level.traps?.cliff?.deadly;
+        const titleRight = deadly ? TITLE_RIGHT_WITH_FALL : TITLE_RIGHT;
+        for (let size = 28; size > 18 && name.width > titleRight - TITLE_LEFT; size -= 2) name.setFontSize(size - 2);
+        name.setX(Math.max(TITLE_LEFT + name.width / 2, Math.min(titleRight - name.width / 2, W / 2)));
+        // The level's deadly fall height: a falling rat and the number of cells. The board also
+        // marks every ledge a rat would fall that far from (fall-marks.ts).
+        if (deadly && this.textures.get(ATLAS).has('rat-fall-1')) {
+            const fall = this.add.image(920, 32, ATLAS, 'rat-fall-1').setDepth(8);
+            fall.setScale(34 / fall.frame.realWidth);
+            this.add.text(940, 32, String(deadly), { fontFamily: FONT, fontSize: '24px', color: '#ff8a5c' })
+                .setOrigin(0, 0.5).setDepth(8).setShadow(0, 2, '#000000', 3, false, true);
+        }
 
         const ratIcon = this.add.image(986, 32, ATLAS, 'icon-rat').setDepth(8);
         ratIcon.setScale(30 / ratIcon.frame.realWidth);
@@ -485,7 +529,7 @@ export class Game extends Phaser.Scene {
     private pieceFrame(c: number, r: number): { frame: string; mirror?: boolean } | undefined {
         const key = `${c},${r}`;
         const anim = this.pieceAnims.get(key);
-        if (!anim) return undefined;
+        if (!anim) return this.liveFrame(c, r);
         const count = anim.sheet === 'catapult' ? CATAPULT_FRAMES : PIECE_SHEETS[anim.sheet].count;
         const index = Math.floor(((anim.scene ? this.elapsed : this.world.time) - anim.start) / SHEET_FRAME_MS);
         if (index < 0) return undefined;
@@ -494,6 +538,66 @@ export class Game extends Phaser.Scene {
             return undefined;
         }
         return { frame: `${anim.sheet}-${index}`, mirror: anim.mirror };
+    }
+
+    /** The umbrella, hourglass and cheese: waiting loop, or the one-off of being used (LIVE_PIECES). */
+    private liveFrame(c: number, r: number): { frame: string } | undefined {
+        const kind = this.world.items[r]?.[c]?.kind;
+        if (kind !== 'umbrella' && kind !== 'hourglass' && kind !== 'cheese') return undefined;
+        const live = LIVE_PIECES[kind];
+        const idle = { frame: `${live.idle}-${Math.floor(this.elapsed / live.idleMs) % live.idleFrames}` };
+        const used = this.world.used.get(`${c},${r}`);
+        const since = used ? this.world.time - used.at : Infinity;
+        if (kind === 'umbrella') {
+            // Pulled out of the stand, then a fresh one rises into it: the take played back.
+            const out = Math.floor(since / live.usedMs);
+            if (out < live.usedFrames) return { frame: `${live.used}-${out}` };
+            if (out < live.usedFrames * 2) return { frame: `${live.used}-${live.usedFrames * 2 - 1 - out}` };
+            return idle;
+        }
+        if (kind === 'cheese') {
+            // Smaller with every bite (frames 1-3 of the bite sheet); its smell stays while it lasts.
+            if (!used) return idle;
+            return { frame: `${live.used}-${Math.min(CHEESE_BITES, used.count)}` };
+        }
+        // The hourglass turns for each rat that stops at it, from the moment that rat stopped.
+        let turned: number | undefined;
+        for (const rat of this.world.rats) {
+            if (rat.busy?.what === 'wait' && rat.c === c && rat.r === r && !rat.saved && !rat.died) turned = Math.max(turned ?? -1, rat.busy.at);
+        }
+        if (turned !== undefined && this.world.time - turned < HOURGLASS_MS) {
+            return { frame: `${live.used}-${Math.min(live.usedFrames - 1, Math.floor((this.world.time - turned) / live.usedMs))}` };
+        }
+        return idle;
+    }
+
+    /** A rat's pose while it stops at a new piece: waiting at the hourglass, sniffing, nibbling. */
+    private busyPose(rat: Rat): string | undefined {
+        const busy = rat.busy;
+        if (!busy || rat.moving || rat.saved || rat.died) return undefined;
+        const since = this.world.time - busy.at;
+        if (busy.what === 'wait') return `rat-wait-${Math.floor(since / WAIT_FRAME_MS) % 8}`;
+        if (busy.what === 'sniff') return `rat-sniff-${Math.min(7, Math.floor((since / SNIFF_MS) * 8))}`;
+        return `rat-nibble-${Math.floor(since / NIBBLE_FRAME_MS) % 8}`;
+    }
+
+    /** A rat drifting down under its open umbrella: true when drawn here. */
+    private drawGlide(rat: Rat): boolean {
+        const gliding = rat.moving && rat.kind === 'fall' && rat.glided && !rat.saved && !rat.died;
+        if (!gliding) {
+            this.glideAt.delete(rat.id);
+            return false;
+        }
+        if (!this.textures.get(ATLAS).has('rat-glide-0')) return false;
+        const start = this.glideAt.get(rat.id) ?? this.world.time;
+        this.glideAt.set(rat.id, start);
+        const step = Math.floor((this.world.time - start) / GLIDE_FRAME_MS);
+        const index = step < GLIDE_OPEN ? step : GLIDE_OPEN + ((step - GLIDE_OPEN) % GLIDE_LOOP);
+        const p = ratProgress(rat);
+        const x = ORIGIN_X + p.c * TILE + TILE / 2;
+        const feet = ORIGIN_Y + (p.r + 1) * TILE - 1;
+        this.view.drawRatFrame(`rat-glide-${index}`, x, feet - RAT_BODY, rat.dir === -1, 1, GLIDE_PIVOT);
+        return true;
     }
 
     /**
@@ -676,6 +780,11 @@ export class Game extends Phaser.Scene {
         }
         if (to !== null) return { lift: to * ease(t), frame: 'rat-jump-3' };
         return { lift: from === null ? 0 : from * ease((0.5 - t) / 0.35) };
+    }
+
+    /** True when the cell is right under a loose ceiling brick that is still up: a plank there holds it. */
+    private propsLoose(c: number, r: number): boolean {
+        return !!this.world.traps?.looses.some((loose) => loose.c === c && loose.r === r - 1 && loose.state === 'hang');
     }
 
     private springFrame(c: number, r: number): number {
@@ -878,6 +987,7 @@ export class Game extends Phaser.Scene {
         this.listenSteps();
         this.listenTraps();
         this.cinema.update(this.world, delta);
+        this.decor.update(this.elapsed);
 
         if (this.world.finished && !this.frozen) {
             this.frozen = true;
@@ -915,6 +1025,9 @@ export class Game extends Phaser.Scene {
         view.updateGlints(this.elapsed);
         this.trapView?.update(this.game.loop.delta);
 
+        const deadly = level.traps?.cliff?.deadly;
+        if (deadly && !this.world.finished) drawFallMarks(g, deadlyLips(this.world, deadly), this.elapsed);
+
         // No shaft outline and no "put a block here" corners under falling walls:
         // working out how to stop one is part of the puzzle.
         for (const slide of this.world.slides) {
@@ -946,6 +1059,7 @@ export class Game extends Phaser.Scene {
         for (const rat of this.world.rats) {
             // Shaft falls and deaths on spikes or saws have their own sheets (rat-cinema.ts).
             if (this.trapView?.hides(rat)) continue;
+            if (this.drawGlide(rat)) continue;
             if (this.cinema.drawRat(rat, this.world)) continue;
             const start = rat.hopPath[0];
             const fromSpring = start && this.world.items[start[1]]?.[start[0]]?.kind === 'spring';
@@ -953,7 +1067,9 @@ export class Game extends Phaser.Scene {
             const fallPose = this.cinema.poseFrame(rat, this.world);
             const squash = this.cinema.inContact(rat, this.world) ? 0 : this.landingSquash(rat);
             const trapPose = this.trapView?.pose(rat);
-            const body = view.drawRat(rat, this.world, pose.lift, fromSpring ? springStandHeight(SPRING_LAUNCH_FRAME) : 0, squash, trapPose ?? fallPose ?? pose.frame);
+            const body = view.drawRat(rat, this.world, pose.lift, fromSpring ? springStandHeight(SPRING_LAUNCH_FRAME) : 0, squash, trapPose ?? this.busyPose(rat) ?? fallPose ?? pose.frame);
+            // An umbrella taken from its stand rides on the rat's back until it opens.
+            if (body && rat.umbrella && !rat.saved && !rat.died) view.drawCarried(body.x, body.y, rat.dir);
             if (body && this.hat && !this.paintedHats) drawHat(this.hatLayer, this.hat, body.x, body.y, rat.dir);
             if (body && start && rat.moving && rat.kind === 'hop') {
                 const key = `${start[0]},${start[1]}`;
@@ -969,7 +1085,8 @@ export class Game extends Phaser.Scene {
                 if (!item) continue;
                 // Inside a mirror a piece is drawn the way it was set, though it acts the other way.
                 const shown = this.world.traps?.mirror?.looks.get(`${c},${r}`) ?? itemDir(item);
-                view.drawPiece(item.kind, shown, c, r, 1, this.elapsed, this.world.running, this.springFrame(c, r), this.pieceFrame(c, r));
+                if (item.kind === 'plank' && this.propsLoose(c, r)) view.drawProp(c, r, 1);
+                else view.drawPiece(item.kind, shown, c, r, 1, this.elapsed, this.world.running, this.springFrame(c, r), this.pieceFrame(c, r));
                 // After a rat has flown the path, its lights come back gently instead of all at once.
                 const key = `${c},${r}`;
                 const ridden = this.lastRidden.get(key);
@@ -982,7 +1099,8 @@ export class Game extends Phaser.Scene {
             const { c, r } = this.hover;
             if (canPlace(this.world, c, r) && this.world.left[this.tool] > 0) {
                 const ghost = makeItem(this.tool, 1);
-                view.drawPiece(ghost.kind, itemDir(ghost), c, r, 0.45, this.elapsed, false);
+                if (ghost.kind === 'plank' && this.propsLoose(c, r)) view.drawProp(c, r, 0.45);
+                else view.drawPiece(ghost.kind, itemDir(ghost), c, r, 0.45, this.elapsed, false);
                 this.drawPreview(ghost, c, r, 0.55, true);
             } else if (!canPlace(this.world, c, r)) {
                 g.lineStyle(1, WHITE, 0.25);
@@ -1224,7 +1342,7 @@ export class Game extends Phaser.Scene {
             && this.world.saved === 0
             && this.world.spawned >= 2;
         const notice = this.notice && this.elapsed < this.notice.until ? this.notice.text : null;
-        const text = notice ?? (stuck ? 'Не выходит — поправь ловушку или нажми «Заново»' : level.hint);
+        const text = notice ?? (stuck ? 'Не выходит — поправь маршрут или нажми «Заново»' : level.hint);
         this.fitHint(text);
         this.hint.setColor(notice || stuck ? GOLD_HEX : WHITE_HEX);
     }
@@ -1311,7 +1429,7 @@ export class Game extends Phaser.Scene {
         panel.lineStyle(1.5, GOLD, 0.8);
         panel.lineBetween(W / 2 - 70, H / 2 - 12, W / 2 + 70, H / 2 - 12);
 
-        const title = this.add.text(W / 2, H / 2 - 38, win ? 'ЛОВУШКА СРАБОТАЛА' : 'КРЫСА СОРВАЛАСЬ', {
+        const title = this.add.text(W / 2, H / 2 - 38, win ? 'МАРШРУТ ПРОЙДЕН' : this.world.lostBy === 'loop' ? 'КРЫСЫ ЗАБЛУДИЛИСЬ' : 'КРЫСА СОРВАЛАСЬ', {
             fontFamily: DISPLAY,
             fontSize: '32px',
             color: GOLD_HEX,
@@ -1319,7 +1437,11 @@ export class Game extends Phaser.Scene {
         title.setResolution(2);
         title.setLetterSpacing(1);
 
-        this.add.text(W / 2, H / 2 + 12, win ? this.world.level.win : 'Эта дыра их не держит. Собери ловушку заново', {
+        this.add.text(W / 2, H / 2 + 12, win
+            ? this.world.level.win
+            : this.world.lostBy === 'loop'
+                ? 'Крысы ходят по кругу и до клетки не доберутся. Поправь маршрут'
+                : 'Этот путь крысу не уберёг. Поправь маршрут и попробуй ещё раз', {
             fontFamily: FONT,
             fontSize: '18px',
             color: WHITE_HEX,

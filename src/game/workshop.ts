@@ -94,6 +94,9 @@ export const TOOL_LABEL: Record<Tool, string> = {
     plank: 'доска',
     catapult: 'катапульта',
     lantern: 'фонарь',
+    umbrella: 'зонтик',
+    hourglass: 'часы',
+    cheese: 'сыр',
 };
 
 export interface Draft {

@@ -1,0 +1,559 @@
+{
+  "canvas": [
+    1664,
+    936
+  ],
+  "chapters": [
+    {
+      "id": "tutorial",
+      "index": 1,
+      "x": 572,
+      "y": 728,
+      "diameter": 170,
+      "captionY": 838
+    },
+    {
+      "id": "yard",
+      "index": 2,
+      "x": 342,
+      "y": 568,
+      "diameter": 170,
+      "captionY": 678
+    },
+    {
+      "id": "yard-traps",
+      "index": 3,
+      "x": 516,
+      "y": 470,
+      "diameter": 170,
+      "captionY": 580
+    },
+    {
+      "id": "cellar",
+      "index": 4,
+      "x": 728,
+      "y": 638,
+      "diameter": 170,
+      "captionY": 748
+    },
+    {
+      "id": "cellar-traps",
+      "index": 5,
+      "x": 1006,
+      "y": 652,
+      "diameter": 170,
+      "captionY": 762
+    },
+    {
+      "id": "trials",
+      "index": 6,
+      "x": 1252,
+      "y": 588,
+      "diameter": 170,
+      "captionY": 698
+    },
+    {
+      "id": "machines",
+      "index": 7,
+      "x": 1356,
+      "y": 422,
+      "diameter": 170,
+      "captionY": 532
+    },
+    {
+      "id": "nightmare",
+      "index": 8,
+      "x": 1576,
+      "y": 330,
+      "diameter": 170,
+      "captionY": 440
+    }
+  ],
+  "layers": {
+    "windmill": {
+      "file": "map-rotor.png",
+      "instances": [
+        {
+          "x": 1294,
+          "y": 210,
+          "width": 218,
+          "height": 218,
+          "origin": [
+            0.5,
+            0.5
+          ]
+        }
+      ],
+      "degreesPerSecond": 30
+    },
+    "smoke": {
+      "file": "map-smoke.png",
+      "cell": [
+        128,
+        128
+      ],
+      "frames": 8,
+      "columns": 4,
+      "emitters": [
+        {
+          "id": "farmhouse",
+          "x": 726,
+          "y": 162
+        }
+      ],
+      "meanSpawnIntervalMs": 429,
+      "lifeMs": [
+        3550,
+        4850
+      ],
+      "startDiameterPx": [
+        21,
+        27
+      ],
+      "endDiameterPx": [
+        59,
+        76
+      ],
+      "risePx": [
+        109,
+        151
+      ],
+      "driftRightPx": [
+        116,
+        165
+      ],
+      "peakAlpha": 0.41,
+      "curlDegrees": [
+        -30,
+        31
+      ],
+      "depthPx": 7
+    },
+    "lanterns": {
+      "file": "map-lantern-glow.png",
+      "cell": [
+        96,
+        96
+      ],
+      "frames": 12,
+      "columns": 4,
+      "instances": [
+        {
+          "type": "lamp",
+          "x": 429.4,
+          "y": 257.2,
+          "width": 68,
+          "height": 88,
+          "phase": 0.26,
+          "periodSeconds": 3,
+          "origin": [
+            0.5,
+            0.5
+          ],
+          "pool": {
+            "x": 428,
+            "y": 386,
+            "width": 168,
+            "height": 56
+          }
+        },
+        {
+          "type": "window",
+          "x": 737,
+          "y": 400,
+          "width": 88,
+          "height": 86,
+          "phase": 0.79,
+          "periodSeconds": 4.5,
+          "origin": [
+            0.5,
+            0.5
+          ],
+          "pool": {
+            "x": 744,
+            "y": 458,
+            "width": 122,
+            "height": 44
+          }
+        },
+        {
+          "type": "lamp",
+          "x": 892,
+          "y": 352,
+          "width": 90,
+          "height": 120,
+          "phase": 0.17,
+          "periodSeconds": 3,
+          "origin": [
+            0.5,
+            0.5
+          ],
+          "pool": {
+            "x": 894,
+            "y": 544,
+            "width": 184,
+            "height": 72
+          }
+        },
+        {
+          "type": "window",
+          "x": 1028.6,
+          "y": 397.6,
+          "width": 82,
+          "height": 88,
+          "phase": 0.48,
+          "periodSeconds": 4.5,
+          "origin": [
+            0.5,
+            0.5
+          ],
+          "pool": {
+            "x": 1036,
+            "y": 494,
+            "width": 124,
+            "height": 46
+          }
+        },
+        {
+          "type": "window",
+          "x": 1214,
+          "y": 424,
+          "width": 108,
+          "height": 82,
+          "phase": 0.66,
+          "periodSeconds": 4.5,
+          "origin": [
+            0.5,
+            0.5
+          ],
+          "pool": {
+            "x": 1226,
+            "y": 512,
+            "width": 130,
+            "height": 50
+          }
+        },
+        {
+          "type": "window",
+          "x": 1498.2,
+          "y": 306,
+          "width": 40,
+          "height": 58,
+          "phase": 0.3,
+          "periodSeconds": 3,
+          "origin": [
+            0.5,
+            0.5
+          ],
+          "pool": {
+            "x": 1502,
+            "y": 346,
+            "width": 64,
+            "height": 30
+          }
+        }
+      ]
+    },
+    "stars": {
+      "instances": [
+        {
+          "x": 696,
+          "y": 60,
+          "phase": 0.2,
+          "periodSeconds": 4.5,
+          "size": 11,
+          "peakAlpha": 0.38
+        },
+        {
+          "x": 996,
+          "y": 46,
+          "phase": 0.57,
+          "periodSeconds": 4.5,
+          "size": 11,
+          "peakAlpha": 0.38
+        },
+        {
+          "x": 1076,
+          "y": 44,
+          "phase": 0.69,
+          "periodSeconds": 4.5,
+          "size": 11,
+          "peakAlpha": 0.38
+        },
+        {
+          "x": 1146,
+          "y": 100,
+          "phase": 0.37,
+          "periodSeconds": 4.5,
+          "size": 11,
+          "peakAlpha": 0.38
+        },
+        {
+          "x": 900,
+          "y": 84,
+          "phase": 0.08,
+          "periodSeconds": 4.5,
+          "size": 11,
+          "peakAlpha": 0.38
+        }
+      ]
+    },
+    "fireflies": {
+      "file": "map-fireflies.png",
+      "cell": [
+        64,
+        64
+      ],
+      "frames": 8,
+      "columns": 8,
+      "size": 45,
+      "curves": [
+        {
+          "x": 298,
+          "y": 652,
+          "radiusX": 34,
+          "radiusY": 26,
+          "phase": 0.11,
+          "periodSeconds": 4.5
+        },
+        {
+          "x": 214,
+          "y": 552,
+          "radiusX": 32,
+          "radiusY": 20,
+          "phase": 0.58,
+          "periodSeconds": 3
+        },
+        {
+          "x": 648,
+          "y": 760,
+          "radiusX": 60,
+          "radiusY": 26,
+          "phase": 0.42,
+          "periodSeconds": 4.5
+        },
+        {
+          "x": 966,
+          "y": 788,
+          "radiusX": 78,
+          "radiusY": 28,
+          "phase": 0.66,
+          "periodSeconds": 4.5
+        },
+        {
+          "x": 1134,
+          "y": 718,
+          "radiusX": 52,
+          "radiusY": 26,
+          "phase": 0.24,
+          "periodSeconds": 3
+        },
+        {
+          "x": 1374,
+          "y": 686,
+          "radiusX": 42,
+          "radiusY": 24,
+          "phase": 0.69,
+          "periodSeconds": 4.5
+        },
+        {
+          "x": 1490,
+          "y": 582,
+          "radiusX": 40,
+          "radiusY": 34,
+          "phase": 0.72,
+          "periodSeconds": 3
+        },
+        {
+          "x": 1502,
+          "y": 410,
+          "radiusX": 40,
+          "radiusY": 20,
+          "phase": 0.32,
+          "periodSeconds": 4.5
+        }
+      ]
+    },
+    "path": {
+      "file": "map-path-glow.png",
+      "cell": [
+        48,
+        48
+      ],
+      "frames": 8,
+      "columns": 8,
+      "size": 25,
+      "holdLast": true,
+      "tracks": [
+        {
+          "x": 480.41,
+          "y": 682.26,
+          "rotationDegrees": -61.06,
+          "edge": 1
+        },
+        {
+          "x": 463.69,
+          "y": 664.84,
+          "rotationDegrees": -54.74,
+          "edge": 1
+        },
+        {
+          "x": 446.02,
+          "y": 658.34,
+          "rotationDegrees": -47.53,
+          "edge": 1
+        },
+        {
+          "x": 439.84,
+          "y": 643.57,
+          "rotationDegrees": -42.42,
+          "edge": 1
+        },
+        {
+          "x": 425.99,
+          "y": 637.16,
+          "rotationDegrees": -42.63,
+          "edge": 1
+        },
+        {
+          "x": 419.28,
+          "y": 621.97,
+          "rotationDegrees": -47.76,
+          "edge": 1
+        },
+        {
+          "x": 416.75,
+          "y": 514.2,
+          "rotationDegrees": 74.13,
+          "edge": 2
+        },
+        {
+          "x": 431.65,
+          "y": 515.1,
+          "rotationDegrees": 54.53,
+          "edge": 2
+        },
+        {
+          "x": 592.71,
+          "y": 532.77,
+          "rotationDegrees": 141.79,
+          "edge": 3
+        },
+        {
+          "x": 602.46,
+          "y": 552.83,
+          "rotationDegrees": 135.61,
+          "edge": 3
+        },
+        {
+          "x": 621.34,
+          "y": 562.64,
+          "rotationDegrees": 132.6,
+          "edge": 3
+        },
+        {
+          "x": 631.73,
+          "y": 580.38,
+          "rotationDegrees": 133.41,
+          "edge": 3
+        },
+        {
+          "x": 649.63,
+          "y": 590.04,
+          "rotationDegrees": 138.3,
+          "edge": 3
+        },
+        {
+          "x": 820.08,
+          "y": 647.4,
+          "rotationDegrees": 106.53,
+          "edge": 4
+        },
+        {
+          "x": 835.04,
+          "y": 657.5,
+          "rotationDegrees": 102.81,
+          "edge": 4
+        },
+        {
+          "x": 853.92,
+          "y": 655.08,
+          "rotationDegrees": 99.37,
+          "edge": 4
+        },
+        {
+          "x": 871.83,
+          "y": 663.55,
+          "rotationDegrees": 96.03,
+          "edge": 4
+        },
+        {
+          "x": 891.7,
+          "y": 659.04,
+          "rotationDegrees": 92.65,
+          "edge": 4
+        },
+        {
+          "x": 911.45,
+          "y": 665.35,
+          "rotationDegrees": 89.11,
+          "edge": 4
+        },
+        {
+          "x": 1095.4,
+          "y": 620.9,
+          "rotationDegrees": 55.5,
+          "edge": 5
+        },
+        {
+          "x": 1117.56,
+          "y": 614.8,
+          "rotationDegrees": 64.2,
+          "edge": 5
+        },
+        {
+          "x": 1135.01,
+          "y": 601.96,
+          "rotationDegrees": 75.47,
+          "edge": 5
+        },
+        {
+          "x": 1156.49,
+          "y": 604.83,
+          "rotationDegrees": 87.7,
+          "edge": 5
+        },
+        {
+          "x": 1310.46,
+          "y": 508,
+          "rotationDegrees": 54.61,
+          "edge": 6
+        },
+        {
+          "x": 1323.46,
+          "y": 503.36,
+          "rotationDegrees": 12.01,
+          "edge": 6
+        },
+        {
+          "x": 1446.01,
+          "y": 384.41,
+          "rotationDegrees": 65.31,
+          "edge": 7
+        },
+        {
+          "x": 1467.25,
+          "y": 382.52,
+          "rotationDegrees": 69.4,
+          "edge": 7
+        },
+        {
+          "x": 1482.87,
+          "y": 368.59,
+          "rotationDegrees": 58.15,
+          "edge": 7
+        }
+      ]
+    }
+  }
+}

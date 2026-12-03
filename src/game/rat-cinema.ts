@@ -67,7 +67,7 @@ export class RatCinema {
                 this.drops.delete(rat.id);
                 if (drop && !rat.saved) {
                     this.contacts.set(rat.id, world.time);
-                    if (drop.land - drop.from >= 2) this.trauma = Math.max(this.trauma, SHAFT_LANDING_TRAUMA);
+                    if (drop.land - drop.from >= 2 && !rat.glided) this.trauma = Math.max(this.trauma, SHAFT_LANDING_TRAUMA);
                 }
             }
         }
@@ -121,7 +121,8 @@ export class RatCinema {
             return true;
         }
         const drop = this.drops.get(rat.id);
-        if (!drop || drop.land - drop.from < 2 || !rat.moving) return false;
+        // A glide under an umbrella is drawn by the game from its own sheet.
+        if (!drop || drop.land - drop.from < 2 || !rat.moving || rat.glided) return false;
         const total = (drop.land - drop.from) * FALL_MS;
         const t = Math.max(0, world.time - drop.start);
         // The entry and the reach scale down for a short shaft; the loop fills the middle.

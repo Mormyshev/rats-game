@@ -1,5 +1,36 @@
+import { ATLAS } from './assets';
 import { ratProgress } from './logic';
 import { COLS, ORIGIN_X, ORIGIN_Y, ROWS, TILE } from './theme';
+import { TRAP_TIMING } from './traps';
+
+/**
+ * The cobweb's sheets (cobweb-idle 8, cobweb-catch 16): a gentle loop while it waits; when a rat
+ * flies in, 0-3 stretch, 4-9 hold and tremble for as long as the web holds it, 10-15 spring back.
+ */
+const WEB_IDLE_MS = 110;
+const WEB_STRETCH = 4;
+const WEB_HOLD_FROM = 4;
+const WEB_HOLD = 6;
+const WEB_RELEASE_FROM = 10;
+const WEB_RELEASE = 6;
+const WEB_FRAME_MS = 36;
+const WEB_HOLD_FRAME_MS = 70;
+const WEB_WIDTH = 40;
+
+/** The web's frame now: the catch of its latest rat, or the waiting loop. Mirrored for a rat going left. */
+function webFrame(d: DrawCtx, web: { caught: Map<number, number> }): { frame: string; flip: boolean } {
+    let at = -1;
+    let id = -1;
+    for (const [rat, when] of web.caught) if (when > at) [at, id] = [when, rat];
+    const flip = d.world.rats.find((rat) => rat.id === id)?.dir === -1;
+    const t = d.world.time - at;
+    if (at >= 0 && t >= 0 && t < TRAP_TIMING.web + WEB_RELEASE * WEB_FRAME_MS) {
+        if (t < WEB_STRETCH * WEB_FRAME_MS) return { frame: `cobweb-catch-${Math.floor(t / WEB_FRAME_MS)}`, flip };
+        if (t < TRAP_TIMING.web) return { frame: `cobweb-catch-${WEB_HOLD_FROM + (Math.floor(t / WEB_HOLD_FRAME_MS) % WEB_HOLD)}`, flip };
+        return { frame: `cobweb-catch-${WEB_RELEASE_FROM + Math.floor((t - TRAP_TIMING.web) / WEB_FRAME_MS)}`, flip };
+    }
+    return { frame: `cobweb-idle-${Math.floor(d.real / WEB_IDLE_MS) % 8}`, flip: false };
+}
 import { noise } from './trap-paint';
 import type { DrawCtx } from './trap-view';
 
@@ -148,10 +179,24 @@ export function drawCellar(d: DrawCtx) {
             if (!web.caught.has(rat.id) || rat.moving || rat.hold <= 0) continue;
             pull = { x: (rat.dir === 1 ? 5 : -5) + Math.sin(d.real / 45) * 2, y: 4 };
         }
-        // Barely there until it catches someone; a caught rat drags it out of shape.
-        const image = d.art.put('under', 'cobweb', cx + pull.x * 0.6, floor + 2 + pull.y * 0.5, 40);
-        image.setAlpha(known ? 0.85 : 0.32).setRotation(pull.x * 0.015);
-        const webTop = floor + 2 - image.displayHeight;
+        // Barely there until it catches someone; a caught rat stretches it the way it flew in.
+        let webTop: number;
+        const live = webFrame(d, web);
+        const sheet = d.art.scene.textures.get(ATLAS);
+        const ref = sheet.has(live.frame) ? (sheet.get(live.frame).customData as { ref?: { x: number; y: number; w: number; h: number } }).ref : undefined;
+        if (ref) {
+            const image = d.art.put('under', live.frame, cx, floor + 2, WEB_WIDTH);
+            const k = WEB_WIDTH / ref.w;
+            const fw = image.frame.realWidth;
+            const ox = (ref.x + ref.w / 2) / fw;
+            image.setScale(k).setOrigin(live.flip ? 1 - ox : ox, (ref.y + ref.h) / image.frame.realHeight).setFlipX(live.flip);
+            image.setAlpha(known ? 0.85 : 0.32);
+            webTop = floor + 2 - ref.h * k;
+        } else {
+            const image = d.art.put('under', 'cobweb', cx + pull.x * 0.6, floor + 2 + pull.y * 0.5, WEB_WIDTH);
+            image.setAlpha(known ? 0.85 : 0.32).setRotation(pull.x * 0.015);
+            webTop = floor + 2 - image.displayHeight;
+        }
         o.lineStyle(1, 0xeef3f8, (known ? 0.6 : 0.24) * 0.7);
         o.lineBetween(cx, webTop + 2, cx, ORIGIN_Y);
         const sy = webTop + 6 + Math.sin(d.real / 650) * 5;

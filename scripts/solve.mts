@@ -8,13 +8,13 @@
  * own build, few wins at that size, and its tempting builds lose.
  */
 import { getLevel } from '../src/game/levels.ts';
-import { canPlace, createWorld, isSolid, placeItem, SIM_STEP_MS, startRun, tick, type Item, type Tool, type World } from '../src/game/logic.ts';
+import { canPlace, createWorld, isSolid, placeItem, SIM_STEP_MS, startRun, tick, TOOLS, UNDIRECTED, type Item, type Tool, type World } from '../src/game/logic.ts';
 import { COLS, ROWS } from '../src/game/theme.ts';
 import type { LevelDef } from '../src/game/levels.ts';
 
 export type Build = Array<{ c: number; r: number; item: Item }>;
 
-const DIRECTED: Tool[] = ['spring', 'ramp', 'fan', 'gate', 'catapult'];
+const DIRECTED: Tool[] = TOOLS.filter((tool) => !UNDIRECTED.includes(tool));
 
 /** Plays a build to the end. */
 export function play(level: LevelDef, build: Build, frames = 2600): World {

@@ -49,6 +49,7 @@ export const CH7: Designed[] = [
         kit: kit({ spring: 2, block: 1, lantern: 1, plank: 1, fan: 1, hay: 1 }),
         traps: { dark: true },
         quota: 3,
+        fall: 6,
         fix: [at('lantern', 7, 3), at('spring', 10, 3), at('block', 20, 8), at('plank', 10, 8)],
         baits: [
             [at('spring', 10, 3), at('block', 20, 8), at('plank', 10, 8)],
@@ -269,6 +270,7 @@ export const CH7: Designed[] = [
         kit: kit({ block: 1, spring: 1, gate: 1, lantern: 1, hay: 1, plank: 1, fan: 1, ramp: 1 }),
         traps: { dark: true, crow: [15, 8] },
         quota: 3,
+        fall: 8,
         fix: [at('hay', 6, 3), at('block', 11, 5), at('gate', 20, 10, -1), at('spring', 12, 10, -1), at('lantern', 16, 10)],
         baits: [
             [at('hay', 6, 3), at('block', 11, 5), at('gate', 20, 10, -1), at('spring', 12, 10, -1)],

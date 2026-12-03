@@ -232,6 +232,7 @@ export const CH2: Designed[] = [
         ]),
         kit: kit({ hay: 1, plank: 1, ramp: 1, block: 1 }),
         quota: 3,
+        fall: 5,
         fix: [at('hay', 8, 3), at('block', 9, 7), at('ramp', 10, 7, -1)],
         baits: [
             [at('hay', 8, 3), at('ramp', 10, 7, -1)],
@@ -291,6 +292,7 @@ export const CH2: Designed[] = [
         ]),
         kit: kit({ fan: 1, ramp: 1, block: 1, plank: 1 }),
         quota: 3,
+        fall: 6,
         fix: [at('fan', 2, 4), at('ramp', 6, 4), at('block', 17, 9)],
         baits: [
             [at('fan', 2, 4), at('block', 17, 9)],
@@ -412,6 +414,7 @@ export const CH2: Designed[] = [
         kit: kit({ block: 1, ramp: 1, plank: 1, hay: 1 }),
         traps: { rusty: { c: 10, r: 6, uses: 2 } },
         quota: 3,
+        fall: 5,
         fix: [at('block', 4, 10), at('ramp', 3, 10), at('plank', 16, 10)],
         baits: [
             [at('ramp', 7, 6), at('plank', 16, 10)],

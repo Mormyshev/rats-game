@@ -1,10 +1,12 @@
 import * as Phaser from 'phaser';
 import { loadArt } from '../assets';
 import { loadLevelOverrides } from '../levels';
+import { buildWeights as buildMapWind } from '../map-wind';
 import { buildWeights, loadMenuBits } from '../menu-motion';
 import { makePlaceholderArt } from '../placeholder-art';
 import { loadStars } from '../progress';
 import { loadSounds } from '../sfx';
+import { MAP, MAP_BASE, WIND } from './ZoneSelect';
 
 export class Boot extends Phaser.Scene {
     constructor() {
@@ -14,6 +16,8 @@ export class Boot extends Phaser.Scene {
     preload() {
         loadArt(this);
         loadMenuBits(this);
+        // The chapter map's painting: its wind is worked out below, so the map opens without a stall.
+        this.load.image(MAP, `${MAP_BASE}bg-map.jpg`);
     }
 
     create() {
@@ -21,8 +25,11 @@ export class Boot extends Phaser.Scene {
         this.registry.set('stars', loadStars());
         makePlaceholderArt(this);
         void loadSounds();
-        // Which parts of the menu picture may move: worked out now, while the font loads.
-        if (this.sys.renderer.type === Phaser.WEBGL) buildWeights(this);
+        // Which parts of the menu picture and the chapter map may move: worked out now, while the font loads.
+        if (this.sys.renderer.type === Phaser.WEBGL) {
+            buildWeights(this);
+            buildMapWind(this, MAP, WIND);
+        }
         let started = false;
         // React StrictMode destroys the first game in dev; its pending promises must not start a scene.
         let alive = true;
