@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { ART_SCALE, ATLAS } from './assets';
-import { animRef } from './board-view';
+import { animRef, GOAL_BURROW } from './board-view';
 import type { Rat, World } from './logic';
 import { ORIGIN_X, ORIGIN_Y, ROWS, TILE } from './theme';
 import { boardTexture, cellsTexture, CELL, noise, smooth, type Solid } from './trap-paint';
@@ -72,9 +72,9 @@ export class TrapView {
     /** The miner's helmet: a wider light round each rat in the dark, and the cage lit too. */
     lamp = false;
     readonly art: TrapArt;
-    /** The level's real cage (board-view draws it); the cage clock locks it. */
+    /** The level's goal burrow (board-view draws it); the clock bars it. */
     goalCage: Phaser.GameObjects.Image | null = null;
-    /** The painted cage's layers (body and door), hidden with it while bricks cover the real cage. */
+    /** The goal burrow's pictures, hidden while bricks cover the real one. */
     cageLayers: Phaser.GameObjects.Image[] = [];
     /** Loose pictures of pieces (carried by the crow, dropped by the magnet). */
     readonly props = new Map<string, Phaser.GameObjects.Image>();
@@ -89,8 +89,10 @@ export class TrapView {
 
         // Spikes under a ceiling hang from it, points down.
         for (const child of scene.children.list) {
-            if (child instanceof Phaser.GameObjects.Image && (child.frame.name === 'cage' || child.frame.name === 'cage-body')) this.goalCage = child;
-            if (child instanceof Phaser.GameObjects.Image && (child.frame.name === 'cage-body' || child.frame.name.startsWith('cage-door-'))) this.cageLayers.push(child);
+            if (child instanceof Phaser.GameObjects.Image && child.name === GOAL_BURROW) {
+                this.goalCage = child;
+                this.cageLayers.push(child);
+            }
             if (!(child instanceof Phaser.GameObjects.Image) || child.frame.name !== 'spikes') continue;
             const r = Math.round((child.y - ORIGIN_Y) / TILE) - 1;
             const c = Math.floor((child.x - ORIGIN_X) / TILE);
@@ -136,11 +138,14 @@ export class TrapView {
                 const c0 = Math.min(...cage.map(([c]) => c));
                 const c1 = Math.max(...cage.map(([c]) => c));
                 const r1 = Math.max(...cage.map(([, r]) => r));
-                // The fake: the same cage, old and rusty, with one bar bent — a fair tell for a sharp eye.
-                const image = scene.add.image(ORIGIN_X + ((c0 + c1 + 1) / 2) * TILE, cellY(r1 + 1), ATLAS, 'cage-fake').setOrigin(0.5, 1).setDepth(1.64);
-                image.setScale(Math.min(((c1 - c0 + 1) * TILE + 6) / image.frame.realWidth, TILE / image.frame.realHeight));
+                // The fake: a burrow too, but an old caved-in one, paler and dusty — a fair tell for a
+                // sharp eye (its own picture once drawn, else the burrow faded).
+                const painted = scene.textures.get(ATLAS).has('burrow-fake');
+                const image = scene.add.image(ORIGIN_X + ((c0 + c1 + 1) / 2) * TILE, cellY(r1 + 1) + 1, ATLAS, painted ? 'burrow-fake' : 'hole').setOrigin(0.5, 1).setDepth(1.64);
+                image.setScale(Math.min((TILE + 8) / image.frame.realWidth, (TILE - 6) / image.frame.realHeight));
+                if (!painted) image.setTint(0xc9bba6);
             }
-            // Until the fake cage gives itself away, the real one is bricked over.
+            // Until the fake burrow gives itself away, the real one is bricked over.
             const real: Array<[number, number]> = [];
             for (let r = 0; r < ROWS; r++) for (let c = 0; c < marks[r].length; c++) if (at(c, r) === 'G' || at(c, r) === 'g') real.push([c, r]);
             if (!known.has(this.trapdoorId()) && real.length > 0) {
@@ -157,7 +162,7 @@ export class TrapView {
                     }
                 }
                 this.cover = { images, c0, c1, r1, revealAt: -1 };
-                // The cage's front layers stand above the bricks: they stay hidden until the cover falls.
+                // The burrow would show through the bricks: it stays hidden until the cover falls.
                 for (const layer of this.cageLayers) layer.setVisible(false);
             }
         }

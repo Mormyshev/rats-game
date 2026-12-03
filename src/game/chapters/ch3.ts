@@ -392,7 +392,7 @@ export const CH3: Designed[] = [
         // up there, and only from the two cells between the pit and the saw. A slab hangs over the
         // ledge's low tunnel.
         name: 'Бумеранг',
-        card: 'Клетка за спиной и выше головы',
+        card: 'Нора за спиной и выше головы',
         hint: 'Катапульта бросает туда, куда смотрит, а не туда, куда шла крыса',
         rows: map([
             '######################',

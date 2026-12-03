@@ -105,7 +105,7 @@ const LESSONS: Lesson[] = [
         rows: (() => { const r = yard(); pit(r, [9], 7); return r; })(), kit: kit({ block: 1 }), fix: [at('block', 9, 7)],
     },
     {
-        name: 'Ящик-стена', card: 'Стена разворачивает', hint: 'Упершись в ящик, крыса бежит назад — к клетке за норой',
+        name: 'Ящик-стена', card: 'Стена разворачивает', hint: 'Упершись в ящик, крыса бежит назад — к норе за спиной',
         rows: backward(), kit: kit({ block: 1 }), fix: [at('block', 10, 6)],
     },
     {

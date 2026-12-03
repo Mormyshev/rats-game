@@ -1,11 +1,11 @@
 import * as Phaser from 'phaser';
 import { drawGlowPath, drawSlideMark, drawStar, goalCages } from '../art';
 import { addBackground, addFrame, ATLAS, lookBackground, LOOKS, useLook } from '../assets';
-import { addPieceIcon, animRef, BoardView, CAGE_DOOR_FRAMES, CAGE_ENTRY_MS, rampSurface, springStandHeight } from '../board-view';
+import { addPieceIcon, animRef, BoardView, CAGE_ENTRY_MS, rampSurface, springStandHeight } from '../board-view';
 import { clamp01, outBack } from '../motion';
 import { PieceJuice } from '../piece-juice';
 import { EventBus } from '../EventBus';
-import { getLevel, nextLevel, ZONES } from '../levels';
+import { getLevel, nextLevel, starCheese, starValue, ZONES } from '../levels';
 import { draftFromLevel, saveCurrent } from '../workshop';
 import { saveStars, starsFor, type StarMap } from '../progress';
 import { findSolution, type SolutionStep } from '../solutions';
@@ -40,9 +40,10 @@ import { DecorView } from '../decor';
 import { deadlyLips, drawFallMarks } from '../fall-marks';
 import { TrapView } from '../trap-view';
 import { drawHat } from '../hats';
-import { addSaved, checkAchievements, chefBonus, equippedHat, hasHat, noteTrap, wornFur } from '../wallet';
+import { addSaved, checkAchievements, cheese, chefBonus, equippedHat, hasHat, nextGoal, noteTrap, wornFur } from '../wallet';
 import { furTexture } from '../fur';
-import { isAdmin } from '../admin';
+import { canEdit } from '../admin';
+import { Coach, lessonSteps, type Rect } from '../coach';
 import { trapKeysOf } from '../zone-traps';
 import { levelOpen, zoneById, zoneOpen, zonePassed } from '../unlock';
 import type { TrapKey } from '../trap-scenes';
@@ -206,6 +207,8 @@ interface Earned {
     stars: number;
     hints: number;
     fails: number;
+    /** Cheese this win brought (stars, traps, the chef's hat, achievements). */
+    cheese: number;
 }
 
 interface Spark {
@@ -233,6 +236,9 @@ export class Game extends Phaser.Scene {
     private startLabel!: Phaser.GameObjects.Text;
     private resetLabel!: Phaser.GameObjects.Text;
     private tool: Tool = 'block';
+    /** The guided first lesson (a test, opened from the map's «Обучение»), and where the tool slots are. */
+    private coach: Coach | null = null;
+    private slotRects: Rect[] = [];
     private hover: { c: number; r: number } | null = null;
     private uiHover: string | null = null;
     private frozen = false;
@@ -276,8 +282,6 @@ export class Game extends Phaser.Scene {
     /** Where and when each rat now carrying an umbrella took it, for its flight onto the back. */
     private umbrellaTook = new Map<number, { at: number; c: number; r: number }>();
     private savedSeen = new Set<number>();
-    /** World time the cage door started to shut on a win; null before. */
-    private doorCloseAt: number | null = null;
     private ratKinds = new Map<number, string>();
     private landedAt = new Map<number, number>();
     /** Rats launched by a spring or fan that have not touched ground yet. */
@@ -350,7 +354,6 @@ export class Game extends Phaser.Scene {
         this.glideEnd = new Map();
         this.umbrellaTook = new Map();
         this.savedSeen = new Set();
-        this.doorCloseAt = null;
         this.ratMoves = new Map();
         this.ratKinds = new Map();
         this.landedAt = new Map();
@@ -447,8 +450,10 @@ export class Game extends Phaser.Scene {
 
         const keys = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'] as const;
         const tight = slotW < 104;
+        this.slotRects = [];
         this.toolOrder.forEach((tool, index) => {
             const x = 24 + pitch / 2 + index * pitch;
+            this.slotRects.push({ x: x - slotW / 2, y: 688 - 25, w: slotW, h: 50 });
             this.slots.set(tool, {
                 normal: addFrame(this, 'slot', x, 688, slotW, 50).setDepth(6),
                 active: addFrame(this, 'slot-active', x, 688, slotW, 50).setDepth(6).setVisible(false),
@@ -472,7 +477,7 @@ export class Game extends Phaser.Scene {
 
         createButton(this, 110, 32, 170, 40, this.editorTest ? '← конструктор' : '← уровни', () => this.leave(), { fontSize: 16, depth: 8 });
         if (!this.editorTest) {
-            if (isAdmin()) createButton(this, 292, 32, 150, 40, 'Править', () => this.editLevel(), { fontSize: 16, depth: 8 });
+            if (canEdit()) createButton(this, 292, 32, 150, 40, 'Править', () => this.editLevel(), { fontSize: 16, depth: 8 });
             createButton(this, 1196, 32, 148, 40, 'Подсказка', () => this.showHint(), { fontSize: 16, depth: 8, sound: null });
             // Hints come with the cap: without it the button wears a padlock.
             if (!level.tutorial && !hasHat('cap') && this.textures.get(ATLAS).has('zone-lock')) {
@@ -496,7 +501,7 @@ export class Game extends Phaser.Scene {
             this.hover = this.pointerCell(pointer);
         });
         this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-            if (this.frozen || this.overlayShown || this.panelOpen) return;
+            if (this.frozen || this.overlayShown || this.panelOpen || this.coach?.holds()) return;
             const cell = this.pointerCell(pointer);
             if (!cell) return;
             if (pointer.wasTouch) {
@@ -510,7 +515,7 @@ export class Game extends Phaser.Scene {
             const press = this.press;
             if (!press || press.id !== pointer.id) return;
             this.press = null;
-            if (this.frozen || this.overlayShown || this.panelOpen) return;
+            if (this.frozen || this.overlayShown || this.panelOpen || this.coach?.holds()) return;
             const cell = this.pointerCell(pointer);
             if (!cell || cell.c !== press.c || cell.r !== press.r) return;
             this.useCell(cell.c, cell.r, 'left');
@@ -527,6 +532,24 @@ export class Game extends Phaser.Scene {
         // Placing pieces and watching the run is play; the result panel and other screens are not.
         gameplay(true);
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => gameplay(false));
+        // A lesson not passed yet is taught with the screen (coach.ts).
+        this.coach = null;
+        // `?coach=1` shows it on passed lessons too, to look at it again.
+        const again = new URLSearchParams(window.location.search).get('coach') === '1';
+        const passed = !again && ((this.registry.get('stars') as StarMap | undefined) ?? {})[this.levelId] !== undefined;
+        const steps = !this.editorTest && level.tutorial && !passed ? lessonSteps(this.levelId, level.card ?? '') : [];
+        if (steps.length > 0) {
+            this.coach = new Coach(this, {
+                world: () => this.world,
+                slot: (i) => this.slotRects[i] ?? null,
+                slotOf: (tool) => this.slotRects[this.toolOrder.indexOf(tool)] ?? null,
+                tool: () => this.tool,
+                button: (id) => id === 'start' ? { x: 1184 - 65, y: 688 - 24, w: 130, h: 48 }
+                    : id === 'reset' ? { x: 1040 - 65, y: 688 - 24, w: 130, h: 48 }
+                    : { x: 1196 - 74, y: 32 - 20, w: 148, h: 40 },
+                finished: () => !!this.world.finished,
+            }, steps);
+        }
         EventBus.emit('current-scene-ready', this);
     }
 
@@ -918,21 +941,10 @@ export class Game extends Phaser.Scene {
         });
     }
 
-    /**
-     * On a win the cage door swings shut once the last rat has run in, and the result waits for
-     * it. True when nothing is left to wait for (no win, no painted door, or the door is shut).
-     */
+    /** On a win the result waits until the last rat has dived into the burrow. */
     private updateCageDoor(): boolean {
-        if (this.world.finished !== 'win' || !this.view.hasCageDoor()) return true;
-        if (this.doorCloseAt === null) {
-            const inside = this.world.rats.filter((rat) => rat.saved).every((rat) => rat.exit >= CAGE_ENTRY_MS);
-            if (!inside) return false;
-            this.doorCloseAt = this.world.time;
-            play('tick');
-        }
-        const frame = Math.floor((this.world.time - this.doorCloseAt) / SHEET_FRAME_MS);
-        this.view.setCageDoor(Math.max(0, Math.min(CAGE_DOOR_FRAMES - 1, frame)));
-        return frame >= CAGE_DOOR_FRAMES + 2;
+        if (this.world.finished !== 'win') return true;
+        return this.world.rats.filter((rat) => rat.saved).every((rat) => rat.exit >= CAGE_ENTRY_MS);
     }
 
     /** Stone dust bursting out from under a falling wall that has come down. */
@@ -1059,6 +1071,7 @@ export class Game extends Phaser.Scene {
     }
 
     update(_time: number, delta: number) {
+        this.coach?.update(delta);
         // Fixed steps, the same as the level checker's, however fast the screen draws; a long stall
         // (a hidden tab) is not caught up all at once.
         const before = this.world.saved;
@@ -1549,24 +1562,27 @@ export class Game extends Phaser.Scene {
             return;
         }
         // Progress outside the stars: rats saved, the trap this level teaches, achievements.
+        const starsBefore = { ...((this.registry.get('stars') as StarMap | undefined) ?? {}) };
+        const walletBefore = cheese(starCheese(starsBefore));
         addSaved(this.world.saved);
         // Every trap on a level won goes in the book, met or cleverly avoided.
         for (const key of trapKeysOf(this.source.rows, this.source.traps)) noteTrap(key);
         // The bow forgives the first failed run on a level.
         const fails = hasHat('bow') ? Math.max(0, attempt.fails - 1) : attempt.fails;
         const stars = starsFor(attempt.hints, fails);
-        this.earned = { stars, hints: attempt.hints, fails };
+        this.earned = { stars, hints: attempt.hints, fails, cheese: 0 };
         const all = { ...((this.registry.get('stars') as StarMap | undefined) ?? {}) };
         const before = all[this.levelId] ?? 0;
         all[this.levelId] = Math.max(before, stars);
         this.registry.set('stars', all);
         saveStars(all);
         const notes: string[] = [];
-        const extra = chefBonus(all[this.levelId] - before);
+        const extra = chefBonus((all[this.levelId] - before) * starValue(this.levelId));
         if (extra > 0) notes.push(`Колпак повара: 🧀 +${extra}`);
         const fresh = checkAchievements(all, (zone) => zonePassed(zone, all));
         if (fresh.length > 0) notes.push(`Достижение: «${fresh.map((a) => a.name).join('», «')}» · 🧀 +${fresh.reduce((s, a) => s + a.reward, 0)}`);
         if (notes.length > 0) this.say(notes.join(' · '));
+        this.earned.cheese = cheese(starCheese(all)) - walletBefore;
         const tries = (this.registry.get('levelTries') as Record<number, LevelTry> | undefined) ?? {};
         delete tries[this.levelId];
     }
@@ -1596,7 +1612,7 @@ export class Game extends Phaser.Scene {
         this.add.text(W / 2, H / 2 + 12, win
             ? this.world.level.win
             : this.world.lostBy === 'loop'
-                ? 'Крысы ходят по кругу и до клетки не доберутся. Поправь маршрут'
+                ? 'Крысы ходят по кругу и до норы не доберутся. Поправь маршрут'
                 : 'Этот путь крысу не уберёг. Поправь маршрут и попробуй ещё раз', {
             fontFamily: FONT,
             fontSize: '18px',
@@ -1636,6 +1652,15 @@ export class Game extends Phaser.Scene {
                 color: MUTED_HEX,
             }).setOrigin(0.5).setDepth(depth + 2);
             terms.setResolution(2);
+            // What the win brought, and how far the next hat or colour is: a reason to play on.
+            const wallet = cheese(starCheese((this.registry.get('stars') as StarMap | undefined) ?? {}));
+            const goal = nextGoal();
+            const gain = earned.cheese > 0 ? `🧀 +${earned.cheese}` : '';
+            const toGoal = !goal ? '' : wallet >= goal.price ? `хватает на «${goal.name}»` : `до «${goal.name}» ещё ${goal.price - wallet}`;
+            const line = [gain, toGoal].filter(Boolean).join('   ·   ');
+            if (line) {
+                this.add.text(W / 2, H / 2 + 55, line, { fontFamily: FONT, fontSize: '14px', color: GOLD_HEX }).setOrigin(0.5).setDepth(depth + 2).setResolution(2);
+            }
         }
 
         const next = this.editorTest ? undefined : this.nextOpenLevel();

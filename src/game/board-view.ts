@@ -3,6 +3,7 @@ import { goalCages, launchArc } from './art';
 import { ART_SCALE, ATLAS, FAN_CENTER, SpritePool, wallKeys } from './assets';
 import { hasChainArt } from './chains';
 import { hatFrame, placeHat } from './hat-fit';
+import { ensureSoft } from './motion';
 import { SlabChains } from './slab-chains';
 import type { Pose } from './piece-juice';
 import type { HatId } from './wallet';
@@ -15,28 +16,38 @@ const BOARD_KEY = 'board';
 const SLAB_BORDER = 10;
 const SLAB_CHAIN_W = 12;
 const SLAB_MOUNT_W = 18;
-/** One cage's door (its bars and body are a fixed image in front of the rats) and where it stands. */
-interface CageLayers {
-    door: Phaser.GameObjects.Image;
+/**
+ * The burrow the rats run to: the same burrow they come out of, standing over the goal's cells.
+ * `x`,`y` is the middle of its mouth at the floor.
+ */
+interface GoalBurrow {
     x: number;
     y: number;
-    scale: number;
-    face: Dir;
+    /** The warm light inside: the burrow they come from is dark, the one they run to is home. */
+    glow: Phaser.GameObjects.Image | null;
+    /** How strong the light breathes (softer over the painted tunnel's own light). */
+    dim: number;
     c0: number;
     c1: number;
     r0: number;
     r1: number;
 }
 
-/** The cage layers' canvas, the end of a rat's run in, and how it fades (cage-motion.json). */
-const CAGE_CANVAS = { w: 400, h: 156 };
-const CAGE_ENTRY_TO = { x: 272, y: 130 };
-export const CAGE_ENTRY_MS = 260;
-const CAGE_FADE_FROM = 0.45;
-const CAGE_END_SCALE = 0.88;
-/** The cage's bars and body stand in front of the rats. */
-const CAGE_FRONT_DEPTH = 4.2;
-export const CAGE_DOOR_FRAMES = 12;
+/** A rat diving into the goal burrow: how long, when it starts to fade, how small it ends. */
+export const CAGE_ENTRY_MS = 320;
+const ENTRY_FADE_FROM = 0.35;
+const ENTRY_END_SCALE = 0.55;
+/** How far up the mouth the rat runs in, in px above the floor. */
+const ENTRY_RISE = 7;
+/** The goal burrow's warm light: how high in the mouth, its size and colour. */
+const HOME_GLOW = { up: 10, w: 34, h: 28, tint: 0xffa640 };
+/**
+ * With the painted home burrow the light is drawn in its tunnel; only a small flicker breathes on
+ * the bend where it comes from (702,733 of its 1254 canvas: right of the middle, a third up).
+ */
+const HOME_FLICKER = { dx: 3.8, up: 11, w: 16, h: 12, tint: 0xffb24d };
+/** The goal burrow's name on the board, for the traps that hide or lock it (trap-view.ts). */
+export const GOAL_BURROW = 'goal-burrow';
 /** The lantern's flame loop: 8 frames at 10 a second. */
 const LANTERN_FRAMES = 8;
 const LANTERN_FRAME_MS = 100;
@@ -359,8 +370,8 @@ export class BoardView {
     /** Nine-slice frames of the falling walls, one per wall drawn this frame. */
     private slabFrames: Phaser.GameObjects.Image[] = [];
     private slabFramesUsed = 0;
-    /** The two-layer cage: its door (the bars and body are a fixed image in front of the rats). */
-    private cages: CageLayers[] = [];
+    /** The burrows the rats run to. */
+    private goals: GoalBurrow[] = [];
     /** Spike groups on the board, each with its own schedule for a passing glint. */
     private spikes: Array<{
         x: number;
@@ -412,54 +423,49 @@ export class BoardView {
                 }
             }
         }
+        // The goal: the same burrow the rats come out of, over the middle of its two cells.
         for (const goal of goalCages(level)) {
             const x = ORIGIN_X + ((goal.c0 + goal.c1 + 1) / 2) * TILE;
             const y = ORIGIN_Y + (goal.r1 + 1) * TILE;
-            const maxW = (goal.c1 - goal.c0 + 1) * TILE + 6;
-            const maxH = (goal.r1 - goal.r0 + 1) * TILE;
-            if (this.has('cage-body') && this.has('cage-door-0')) {
-                // The cage in two layers on one canvas: the door behind the rats walking in, the bars
-                // and body in front of them; the door comes to the front as it swings shut.
-                const door = this.fixed('cage-door-0', x, y, maxW, maxH).setFlipX(goal.face === -1);
-                const body = this.fixed('cage-body', x, y, maxW, maxH).setFlipX(goal.face === -1).setDepth(CAGE_FRONT_DEPTH);
-                this.cages.push({ door, x, y, scale: body.scaleX, face: goal.face, c0: goal.c0, c1: goal.c1, r0: goal.r0, r1: goal.r1 });
-            } else {
-                this.fixed('cage', x, y, maxW, maxH).setFlipX(goal.face === -1);
-            }
+            // Its own picture once drawn (burrow-home); until then the burrow with a warm light inside.
+            const home = this.has('burrow-home');
+            this.fixed(home ? 'burrow-home' : 'hole', x, y + 1, TILE + 8, TILE - 6).setName(GOAL_BURROW).setFlipX(goal.face === -1);
+            const light = home ? HOME_FLICKER : HOME_GLOW;
+            const dx = home ? HOME_FLICKER.dx * (goal.face === -1 ? -1 : 1) : 0;
+            const glow = scene.add.image(x + dx, y - light.up, ensureSoft(scene)).setDepth(1.51)
+                .setBlendMode(Phaser.BlendModes.ADD).setTint(light.tint).setScale(light.w / 64, light.h / 64);
+            this.goals.push({ x, y, glow, dim: home ? 0.55 : 1, c0: goal.c0, c1: goal.c1, r0: goal.r0, r1: goal.r1 });
         }
     }
 
-    /** The cage door's frame: 0 open, 11 shut. A door that has started to close is drawn in front. */
-    setCageDoor(frame: number) {
-        for (const cage of this.cages) cage.door.setFrame(`cage-door-${frame}`).setDepth(frame > 0 ? CAGE_FRONT_DEPTH + 0.05 : 1.5);
-    }
+    /** The burrow has no door to shut: kept for the win wait in Game. */
+    setCageDoor(_frame: number) {}
 
     hasCageDoor(): boolean {
-        return this.cages.length > 0;
+        return false;
     }
 
     /**
-     * A rat that has reached the cage runs in under its bars: from where it was saved toward the
-     * cheese, shrinking a little and fading in the second half.
+     * A rat that has reached the goal dives into the burrow: from its cell to the middle of the
+     * mouth and a little up into the dark, shrinking and fading as it goes deeper.
      */
     private drawEntering(rat: Rat): void {
-        // The cage the rat reached: the one its cell belongs to (else the nearest).
-        const near = (item: CageLayers) => Math.abs(item.x - (ORIGIN_X + rat.c * TILE)) + Math.abs(item.y - (ORIGIN_Y + rat.r * TILE));
-        const cage = this.cages.find((item) => rat.c >= item.c0 && rat.c <= item.c1 && rat.r >= item.r0 && rat.r <= item.r1)
-            ?? [...this.cages].sort((a, b) => near(a) - near(b))[0];
-        if (!cage) return;
+        // The burrow the rat reached: the one its cell belongs to (else the nearest).
+        const near = (item: GoalBurrow) => Math.abs(item.x - (ORIGIN_X + rat.c * TILE)) + Math.abs(item.y - (ORIGIN_Y + rat.r * TILE));
+        const goal = this.goals.find((item) => rat.c >= item.c0 && rat.c <= item.c1 && rat.r >= item.r0 && rat.r <= item.r1)
+            ?? [...this.goals].sort((a, b) => near(a) - near(b))[0];
+        if (!goal) return;
         const k = Math.min(1, rat.exit / CAGE_ENTRY_MS);
         if (k >= 1) return;
         const ease = k * k * (3 - 2 * k);
-        const half = cage.scale / 2;
         const x0 = ORIGIN_X + rat.c * TILE + TILE / 2;
         const y0 = ORIGIN_Y + (rat.r + 1) * TILE - 1;
-        const x1 = cage.x + (CAGE_ENTRY_TO.x - CAGE_CANVAS.w / 2) * half * cage.face;
-        const y1 = cage.y - (CAGE_CANVAS.h - CAGE_ENTRY_TO.y) * half;
-        const alpha = k < CAGE_FADE_FROM ? 1 : 1 - (k - CAGE_FADE_FROM) / (1 - CAGE_FADE_FROM);
+        const x1 = goal.x;
+        const y1 = goal.y - ENTRY_RISE;
+        const alpha = k < ENTRY_FADE_FROM ? 1 : 1 - (k - ENTRY_FADE_FROM) / (1 - ENTRY_FADE_FROM);
         const image = this.rats.take(`rat-run-${Math.floor(rat.exit / (WALK_MS / RUN_FRAMES)) % RUN_FRAMES}`);
-        image.setOrigin(0.5, 1).setFlipX(x1 < x0).setAlpha(alpha);
-        image.setScale(RUN_SCALE * (1 - (1 - CAGE_END_SCALE) * ease)).setPosition(x0 + (x1 - x0) * ease, y0 + (y1 - y0) * ease);
+        image.setOrigin(0.5, 1).setFlipX(x1 < x0 || (x1 === x0 && rat.dir === -1)).setAlpha(alpha);
+        image.setScale(RUN_SCALE * (1 - (1 - ENTRY_END_SCALE) * ease)).setPosition(x0 + (x1 - x0) * ease, y0 + (y1 - y0) * ease);
     }
 
     private fixed(frame: string, x: number, y: number, maxW: number, maxH: number): Phaser.GameObjects.Image {
@@ -629,6 +635,10 @@ export class BoardView {
 
     /** Traps that move: saws rising out of the floor, falling walls, sliding bricks. */
     drawTraps(world: World, elapsed: number) {
+        // The home burrow's light breathes like a fire inside.
+        for (const goal of this.goals) {
+            goal.glow?.setAlpha(goal.dim * (0.95 + 0.12 * Math.sin(elapsed / 480 + goal.x) + 0.05 * Math.sin(elapsed / 170 + goal.y)));
+        }
         for (const saw of world.saws) {
             const image = this.saws.take('saw');
             const size = 44;
@@ -859,7 +869,7 @@ export class BoardView {
      * floor its launch began (the spring platform), so the flight curve starts there smoothly.
      */
     drawRat(rat: Rat, world: World, stand = 0, launchLift = 0, squash = 0, poseFrame?: string): { x: number; y: number } | null {
-        if (rat.saved && this.cages.length > 0) {
+        if (rat.saved && this.goals.length > 0) {
             this.drawEntering(rat);
             return null;
         }

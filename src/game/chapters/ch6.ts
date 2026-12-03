@@ -273,7 +273,7 @@ export const CH6: Designed[] = [
         // The cage shuts on the clock and the copies count too. The gate behind the cloner is too slow:
         // a gate on the cloner itself turns each copy at once, and two springs save the rest.
         name: 'Последний звонок',
-        card: 'Клетка закроется по часам',
+        card: 'Нора закроется по часам',
         hint: 'Копию можно развернуть прямо там, где она родилась. Дальше — только прыжки',
         rows: map([
             '......................',
@@ -365,7 +365,7 @@ export const CH6: Designed[] = [
         // the cage clock wants one more spring after the door. A gate on the cloner (the trick before) fails here.
         name: 'Часовщик',
         card: 'Всё по часам',
-        hint: 'Кнопку жмут копии, мост держит груз, а клетка ждать не станет. Последней копии — пружину прямо на кнопку',
+        hint: 'Кнопку жмут копии, мост держит груз, а нора ждать не станет. Последней копии — пружину прямо на кнопку',
         rows: map([
             '........#.............',
             '........#.............',

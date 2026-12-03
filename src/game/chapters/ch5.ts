@@ -206,7 +206,7 @@ export const CH5: Designed[] = [
         // burrow lets out a rat running back toward the pit, and a spring does not jump backwards.
         // A box under the falling half of the arc: the jumpers fly over it, the newcomer bumps it.
         name: 'Обратный билет',
-        card: 'У клетки кто-то скребётся',
+        card: 'У норы кто-то скребётся',
         hint: 'Из щели выбежит крыса — назад, а пружина назад не прыгает. Поставь ей стенку там, где твои пролетают поверху',
         rows: map([
             '######################',

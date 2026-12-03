@@ -4,12 +4,12 @@ import { EventBus } from '../EventBus';
 import { FURS, furTexture, type FurId } from '../fur';
 import { drawHat } from '../hats';
 import { hatFrame, placeHat } from '../hat-fit';
-import { totalStars } from '../levels';
+import { starCheese } from '../levels';
 import type { StarMap } from '../progress';
 import { play, playMusic } from '../sfx';
 import { DISPLAY, FONT, GOLD, GOLD_HEX, H, MUTED_HEX, W, WHITE_HEX } from '../theme';
 import {
-    ACHIEVEMENTS, buyHat, cheese, equippedHat, furOpen, grantSupporter, HATS, isSupporter, ownedHats, SUPPORTER_PERKS, wearFur, wearHat, wornFur,
+    ACHIEVEMENTS, buyFur, buyHat, checkAchievements, cheese, equippedHat, furOpen, grantSupporter, HATS, isSupporter, ownedHats, SUPPORTER_PERKS, wearFur, wearHat, wornFur,
     type Hat, type HatId,
 } from '../wallet';
 import { createButton, onKey, type ButtonHandle } from '../widgets';
@@ -62,7 +62,7 @@ export class Shop extends Phaser.Scene {
     }
 
     private stars(): number {
-        return totalStars((this.registry.get('stars') as StarMap | undefined) ?? {});
+        return starCheese((this.registry.get('stars') as StarMap | undefined) ?? {});
     }
 
     create() {
@@ -128,20 +128,21 @@ export class Shop extends Phaser.Scene {
             this.showHatCard(wallet, owned, worn);
             return;
         }
-        keep(this.add.text(GRID_X, 178, 'Окрас открывается достижениями', { fontFamily: FONT, fontSize: '14px', color: MUTED_HEX }).setOrigin(0.5).setDepth(4));
+        keep(this.add.text(GRID_X, 178, 'Окрас покупается за сыр или даётся за достижение', { fontFamily: FONT, fontSize: '14px', color: MUTED_HEX }).setOrigin(0.5).setDepth(4));
         const worn = wornFur();
         FURS.forEach((item, i) => {
             const { x, y } = tileAt(i, FURS.length);
             const open = furOpen(item.id);
-            const rat = this.tile(keep, x, y, item.name, worn === item.id ? 'выбрана' : open ? 'открыта' : 'закрыта',
-                worn === item.id ? GOLD_HEX : open ? MUTED_HEX : NO_CHEESE_HEX, this.chosenFur === item.id, furTexture(this, item.id), () => {
-                    this.chosenFur = item.id;
-                });
-            if (!open) rat.setAlpha(0.55);
+            const line = worn === item.id ? 'выбрана' : open ? 'есть' : `🧀 ${item.price ?? 0}`;
+            const color = worn === item.id ? GOLD_HEX : open ? MUTED_HEX : wallet >= (item.price ?? 0) ? GOLD_HEX : NO_CHEESE_HEX;
+            const rat = this.tile(keep, x, y, item.name, line, color, this.chosenFur === item.id, furTexture(this, item.id), () => {
+                this.chosenFur = item.id;
+            });
+            if (!open) rat.setAlpha(0.75);
             const hat = equippedHat();
             if (hat) this.putHat(keep, rat, hat);
         });
-        this.showFurCard();
+        this.showFurCard(wallet);
     }
 
     /** One tile: frame, a rat, the name and a status line. Picking it shows it on the card. */
@@ -230,8 +231,8 @@ export class Shop extends Phaser.Scene {
         });
     }
 
-    /** The colour card: a big rat in it, wearing the worn hat, how it opens and a button to choose it. */
-    private showFurCard() {
+    /** The colour card: a big rat in it, wearing the worn hat, how to get it and a button to buy or choose it. */
+    private showFurCard(wallet: number) {
         this.clearCard();
         const keep = <T extends Phaser.GameObjects.GameObject>(object: T) => {
             this.card.push(object);
@@ -243,15 +244,29 @@ export class Shop extends Phaser.Scene {
         this.cardRat(furTexture(this, fur.id), equippedHat()).setAlpha(open ? 1 : 0.6);
         keep(this.add.text(CARD_X, 332, 'КАК ПОЛУЧИТЬ', { fontFamily: FONT, fontSize: '14px', color: MUTED_HEX, fontStyle: 'bold' }).setOrigin(0.5).setDepth(4).setLetterSpacing(3));
         const feat = ACHIEVEMENTS.find((a) => a.id === fur.achievement);
-        keep(this.add.text(CARD_X, 372, feat ? `Достижение «${feat.name}»` : 'Есть с самого начала', {
-            fontFamily: FONT, fontSize: '22px', color: WHITE_HEX, fontStyle: 'bold', align: 'center', wordWrap: { width: CARD_W - 60 },
+        keep(this.add.text(CARD_X, 372, feat ? `Купить или получить за «${feat.name}»` : 'Есть с самого начала', {
+            fontFamily: FONT, fontSize: '20px', color: WHITE_HEX, fontStyle: 'bold', align: 'center', wordWrap: { width: CARD_W - 60 },
         }).setOrigin(0.5).setDepth(4));
         if (feat) keep(this.add.text(CARD_X, 408, feat.text, { fontFamily: FONT, fontSize: '15px', color: MUTED_HEX }).setOrigin(0.5).setDepth(4));
         const worn = wornFur() === fur.id;
-        keep(this.add.text(CARD_X, 470, worn ? 'выбрана' : open ? 'открыта' : 'закрыта', {
-            fontFamily: FONT, fontSize: '24px', color: worn ? GOLD_HEX : open ? MUTED_HEX : NO_CHEESE_HEX, fontStyle: 'bold',
+        const price = fur.price ?? 0;
+        keep(this.add.text(CARD_X, 470, worn ? 'выбрана' : open ? 'есть' : `🧀 ${price}`, {
+            fontFamily: FONT, fontSize: '24px', color: worn ? GOLD_HEX : open ? MUTED_HEX : wallet >= price ? GOLD_HEX : NO_CHEESE_HEX, fontStyle: 'bold',
         }).setOrigin(0.5).setDepth(4));
-        if (!open || worn) return;
+        if (worn) return;
+        if (!open) {
+            this.cardButton = createButton(this, CARD_X, 560, 240, 50, 'Купить', () => {
+                if (buyFur(fur.id, this.stars())) {
+                    this.message.setText(`«${fur.name}» ваша${this.collectionNote()}`);
+                    play('win');
+                } else {
+                    this.message.setText(`Не хватает сыра: нужно ${price}, есть ${cheese(this.stars())}`);
+                    play('ui-back');
+                }
+                this.refresh();
+            }, { fontSize: 21, fill: wallet >= price, font: DISPLAY, depth: 6 });
+            return;
+        }
         this.cardButton = createButton(this, CARD_X, 560, 240, 50, 'Выбрать', () => {
             wearFur(fur.id);
             play('ui-select');
@@ -270,13 +285,21 @@ export class Shop extends Phaser.Scene {
             wearHat(id);
             play('ui-select');
         } else if (buyHat(id, this.stars())) {
-            this.message.setText(`«${hat.name}» ваша: ${hat.power.toLowerCase()}`);
+            this.message.setText(`«${hat.name}» ваша: ${hat.power.toLowerCase()}${this.collectionNote()}`);
             play('win');
         } else {
             this.message.setText(`Не хватает сыра: нужно ${hat.price}, есть ${cheese(this.stars())}`);
             play('ui-back');
         }
         this.refresh();
+    }
+
+    /** The collection rewards a purchase has just won, as a note for the message. */
+    private collectionNote(): string {
+        const stars = (this.registry.get('stars') as StarMap | undefined) ?? {};
+        const fresh = checkAchievements(stars, () => false);
+        if (fresh.length === 0) return '';
+        return ` · достижение «${fresh.map((a) => a.name).join('», «')}»: 🧀 +${fresh.reduce((s, a) => s + a.reward, 0)}`;
     }
 
     private support() {

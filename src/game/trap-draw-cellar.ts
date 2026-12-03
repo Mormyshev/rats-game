@@ -88,6 +88,11 @@ export function drawWater(d: DrawCtx) {
  * to follow it, and the burrow they come out of glows softly. The cage is not lit: finding it
  * is the lantern's job.
  */
+/** With the miner's helmet: how dark the dark is (1 is pitch black), the beam's reach in cells and half its angle. */
+const HELMET_DARK = 0.6;
+const BEAM_REACH = 4.2;
+const BEAM_HALF = 0.5;
+
 export function drawDarkness(d: DrawCtx) {
     const dark = d.view.darkness;
     if (!dark) return;
@@ -95,7 +100,8 @@ export function drawDarkness(d: DrawCtx) {
     const S = 4;
     ctx.globalCompositeOperation = 'source-over';
     ctx.clearRect(0, 0, dark.texture.width, dark.texture.height);
-    ctx.fillStyle = 'rgb(2, 3, 8)';
+    // The miner's helmet: the dark is never quite black, so the board can be read before «Пуск».
+    ctx.fillStyle = d.view.lamp ? `rgba(2, 3, 8, ${HELMET_DARK})` : 'rgb(2, 3, 8)';
     ctx.fillRect(0, 0, dark.texture.width, dark.texture.height);
     ctx.globalCompositeOperation = 'destination-out';
     const light = (x: number, y: number, r: number, strength = 1) => {
@@ -114,12 +120,38 @@ export function drawDarkness(d: DrawCtx) {
             if (ch === 'H' || ch === 'h') light(ORIGIN_X + (c + 0.5) * TILE, ORIGIN_Y + (r + 0.6) * TILE, 1.25 * TILE, 0.78);
         }
     }
-    // The miner's helmet hat lights a wide circle round each rat and shows the cage.
+    // The miner's helmet: a wide circle round each rat, and its headlamp's beam ahead of it the
+    // way it runs; the goal burrow is lit too.
     const lamp = d.view.lamp;
+    const beams: Array<{ x: number; y: number; dir: number }> = [];
     for (const rat of d.world.rats) {
         if (rat.saved || rat.died) continue;
         const p = ratProgress(rat);
-        light(ORIGIN_X + (p.c + 0.5) * TILE, ORIGIN_Y + (p.r + 0.6) * TILE, (lamp ? 1.9 : 0.72) * TILE, lamp ? 0.9 : 0.6);
+        const x = ORIGIN_X + (p.c + 0.5) * TILE;
+        const y = ORIGIN_Y + (p.r + 0.6) * TILE;
+        light(x, y, (lamp ? 1.9 : 0.72) * TILE, lamp ? 0.9 : 0.6);
+        if (lamp) beams.push({ x: x + rat.dir * 0.3 * TILE, y: y - 0.15 * TILE, dir: rat.dir });
+    }
+    const beam = (b: { x: number; y: number; dir: number }, reach: number, fill: (g: CanvasGradient) => void) => {
+        const x = b.x / S;
+        const y = b.y / S;
+        const r = reach / S;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        fill(g);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        const mid = b.dir > 0 ? 0 : Math.PI;
+        ctx.arc(x, y, r, mid - BEAM_HALF, mid + BEAM_HALF);
+        ctx.closePath();
+        ctx.fill();
+    };
+    for (const b of beams) {
+        beam(b, BEAM_REACH * TILE, (g) => {
+            g.addColorStop(0, 'rgba(0,0,0,0.95)');
+            g.addColorStop(0.6, 'rgba(0,0,0,0.7)');
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+        });
     }
     if (lamp) {
         for (let r = 0; r < ROWS; r++) {
@@ -133,6 +165,13 @@ export function drawDarkness(d: DrawCtx) {
     for (const [c, r] of lanterns) light(ORIGIN_X + (c + 0.5) * TILE, ORIGIN_Y + (r + 0.4) * TILE, 4.4 * TILE * flicker, 1);
     // The lantern's warm colour, as one smooth gradient on the same canvas (no rings).
     ctx.globalCompositeOperation = 'source-over';
+    // The headlamp's beam is a pale cold yellow.
+    for (const b of beams) {
+        beam(b, BEAM_REACH * TILE, (g) => {
+            g.addColorStop(0, 'rgba(255, 244, 200, 0.14)');
+            g.addColorStop(1, 'rgba(255, 244, 200, 0)');
+        });
+    }
     for (const [c, r] of lanterns) {
         const x = (ORIGIN_X + (c + 0.5) * TILE) / S;
         const y = (ORIGIN_Y + (r + 1) * TILE - 20) / S;

@@ -137,14 +137,14 @@ export type ZoneLookId = 'yard' | 'cellar' | 'barn' | 'pantry' | 'machines';
 
 /** Zones in the order they are played; ids only fix the level ids, so saved stars stay put. */
 const ALL_ZONES: ZoneInfo[] = [
-    { id: TUTORIAL_ZONE, label: 'ОБУЧЕНИЕ', name: 'Первые шаги', blurb: 'одна деталь — один урок', look: 'yard' },
-    { id: 11, label: 'ГЛАВА 1', name: 'Двор', blurb: 'детали работают вместе', look: 'yard' },
-    { id: 12, label: 'ГЛАВА 2', name: 'Подвохи двора', blurb: 'ничто не то, чем кажется', look: 'barn' },
-    { id: 13, label: 'ГЛАВА 3', name: 'Подвал', blurb: 'стены не стоят на месте', look: 'cellar' },
-    { id: 14, label: 'ГЛАВА 4', name: 'Подвохи подвала', blurb: 'тьма, вода и трубы', look: 'cellar' },
-    { id: 15, label: 'ГЛАВА 5', name: 'Испытания', blurb: 'подвохи мешают друг другу', look: 'pantry', supporter: true },
-    { id: 16, label: 'ГЛАВА 6', name: 'Механизмы', blurb: 'всё решает время', look: 'machines' },
-    { id: 17, label: 'ГЛАВА 7', name: 'Кошмар', blurb: 'для тех, кто прошёл всё', look: 'cellar' },
+    { id: TUTORIAL_ZONE, label: 'ОБУЧЕНИЕ', name: 'Первые шаги', blurb: 'сначала шаг, потом маршрут', look: 'yard' },
+    { id: 11, label: 'ГЛАВА 1', name: 'Двор', blurb: 'ящик, пружина и немного смекалки', look: 'yard' },
+    { id: 12, label: 'ГЛАВА 2', name: 'Подвохи двора', blurb: 'не всё, что блестит, — сыр', look: 'barn' },
+    { id: 13, label: 'ГЛАВА 3', name: 'Подвал', blurb: 'под землёй свои законы', look: 'cellar' },
+    { id: 14, label: 'ГЛАВА 4', name: 'Подвохи подвала', blurb: 'во тьме каждый шаг — догадка', look: 'cellar' },
+    { id: 15, label: 'ГЛАВА 5', name: 'Испытания', blurb: 'здесь просто не будет', look: 'pantry', supporter: true },
+    { id: 16, label: 'ГЛАВА 6', name: 'Механизмы', blurb: 'шестерёнки не ждут опоздавших', look: 'machines' },
+    { id: 17, label: 'ГЛАВА 7', name: 'Кошмар', blurb: 'тут страшно даже сыру', look: 'cellar' },
 ];
 
 export const LEVELS: LevelDef[] = [...tutorialLevels(), ...allChapterLevels()];
@@ -161,6 +161,28 @@ export function nextLevel(id: number): LevelDef | undefined {
 
 export function totalStars(stars: Record<number, number>): number {
     return Object.values(stars).reduce((sum, n) => sum + n, 0);
+}
+
+/**
+ * Cheese a star is worth in each chapter: the harder the chapter, the more its stars pay, so hats
+ * are earned by getting far, not by grinding the first levels (wallet.ts has the whole table).
+ */
+export const STAR_CHEESE: Record<number, number> = { 5: 5, 11: 10, 12: 10, 13: 12, 14: 12, 15: 15, 16: 15, 17: 20 };
+
+/** The cheese all the stars won are worth. */
+export function starCheese(stars: Record<number, number>): number {
+    let sum = 0;
+    for (const [id, n] of Object.entries(stars)) {
+        const level = LEVELS.find((item) => item.id === Number(id));
+        sum += n * (level ? STAR_CHEESE[level.zone] ?? 10 : 10);
+    }
+    return sum;
+}
+
+/** What one star of this level is worth. */
+export function starValue(id: number): number {
+    const level = LEVELS.find((item) => item.id === id);
+    return level ? STAR_CHEESE[level.zone] ?? 10 : 10;
 }
 
 export function levelsIn(zone: number): LevelDef[] {

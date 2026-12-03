@@ -16,10 +16,10 @@ import { zoneBefore, zoneOpen } from '../unlock';
  * and the house (its cellar hatch and barred cellar window in the house's own footing, the pantry
  * built on), climbs the hill to the windmill and ends at the old shed by the woods. Eight round
  * clearings joined by a trail of paw prints, in play order; each holds a brass ring with the
- * chapter's own little looping picture. Everything moves at the screen's own rate: leaves and tree
- * crowns sway in the wind, the windmill turns, smoke curls up from the chimney, lamps and windows
- * breathe warm light, stars twinkle, fireflies drift, the badges float and a slow wave of light
- * runs along the trail. The badges pop up one after another when the map opens; a chapter that has
+ * chapter's own still picture (the rings do not move). The rest lives at the screen's own
+ * rate: now and then a breath of wind runs through the leaves and crowns, the windmill turns, smoke
+ * curls up from the chimney, lamps and windows breathe warm light, stars twinkle, fireflies drift
+ * and a slow wave of light runs along the trail. The badges pop up one after another when the map opens; a chapter that has
  * just opened drops its padlock and its trail lights up.
  *
  * Pictures and their places come from map-motion.json, in the map's own pixels (1664x936).
@@ -37,8 +37,6 @@ const SHEET_CELL = 256;
 const SHEET_RING = 241;
 const SHEET_PICTURE = 190;
 const BADGE_FRAMES = 8;
-const BADGE_FRAME_MS = 140;
-const SHINE_FRAME_MS = 125;
 const LOCK_FRAMES = 12;
 const LOCK_FRAME_MS = 42;
 const PRINT_FRAME_MS = 42;
@@ -57,8 +55,10 @@ const SEEN_KEY = 'rats.map.opened';
 const FROM_KEY = 'mapFrom';
 
 const BADGES = ['tutorial', 'yard', 'yard-traps', 'cellar', 'cellar-traps', 'trials', 'machines', 'nightmare'];
-/** Badges whose picture stays still: the windmill's little turning sails were too busy. */
-const STILL_BADGES = new Set(['machines']);
+/**
+ * Every badge's picture stays still: first the
+ * windmill's turning sails were too busy, then the others' loops too.
+ */
 /** Paw prints of the trail between two badges: this far apart along the way, and this far off its line. */
 const PRINT_STEP = 30;
 const PRINT_SIDE = 6;
@@ -173,7 +173,6 @@ export class ZoneSelect extends Phaser.Scene {
         sheet('map-smoke', 'map-smoke.png', 128, 128);
         sheet('map-lantern-glow', 'map-lantern-glow.png', 96, 96);
         sheet('map-path-glow', 'map-path-glow.png', 48, 48);
-        sheet('badge-shine', 'badge-shine.png', SHEET_CELL, SHEET_CELL);
         sheet('zone-lock-open', 'zone-lock-open.png', 192, 192);
         BADGES.forEach((name, i) => sheet(`badge-${i}`, `badge-${i + 1}-${name}.png`, SHEET_CELL, SHEET_CELL));
     }
@@ -467,13 +466,7 @@ export class ZoneSelect extends Phaser.Scene {
         ring.setScale(ringSize / Math.max(ring.frame.realWidth, ring.frame.realHeight));
         if (!open) ring.setTint(0x8a8494);
         group.add(ring);
-        let shine: Blend | null = null;
-        if (current && this.textures.exists('badge-shine')) {
-            const shineSize = (ringSize * SHEET_CELL) / SHEET_RING;
-            shine = new Blend(this, 0, 0, 'badge-shine', 8, true);
-            shine.each((s) => s.setDisplaySize(shineSize, shineSize));
-            group.add([shine.a, shine.b]);
-        }
+
         if (fresh) this.fresh.add(index);
 
         const lockSize = ringSize * 0.42;
@@ -527,12 +520,9 @@ export class ZoneSelect extends Phaser.Scene {
         });
 
         let lift = 0;
-        const bob = index * 0.9;
+        badge.show(0);
         const popAt = this.popIn ? POP_DELAY_MS + index * POP_STAGGER_MS : -1e9;
         this.ticks.push((t, delta) => {
-            const s = t / 1000;
-            badge.show(STILL_BADGES.has(BADGES[index]) ? 0 : t / BADGE_FRAME_MS + index * 3);
-            shine?.show(t / SHINE_FRAME_MS);
             if (dropping) {
                 const frame = Math.floor((t - 350) / LOCK_FRAME_MS);
                 if (frame >= LOCK_FRAMES) dropping.setVisible(false);
@@ -543,8 +533,8 @@ export class ZoneSelect extends Phaser.Scene {
             const pop = outBack((t - popAt) / POP_MS);
             group.setScale((0.4 + 0.6 * pop) * (1 + 0.08 * lift));
             group.setAlpha(clamp01((t - popAt) / 260));
-            group.setY(y + Math.sin(s * 1.1 + bob) * 1.6 - 3 * lift);
-            glow?.setAlpha(0.18 + 0.1 * Math.sin(s * 1.6) + 0.2 * lift);
+            group.setY(y - 3 * lift);
+            glow?.setAlpha(0.24 + 0.2 * lift);
         });
     }
 

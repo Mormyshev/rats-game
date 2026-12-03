@@ -5,6 +5,7 @@ import { buildWeights as buildMapWind } from '../map-wind';
 import { buildWeights, loadMenuBits } from '../menu-motion';
 import { makePlaceholderArt } from '../placeholder-art';
 import { loadStars } from '../progress';
+import { hideLoading, showLoading } from '../../loading';
 import { loadSounds } from '../sfx';
 import { MAP, MAP_BASE, WIND } from './ZoneSelect';
 
@@ -14,6 +15,8 @@ export class Boot extends Phaser.Scene {
     }
 
     preload() {
+        // The page's loading card fills with the art: from where the platform start left it to 90%.
+        this.load.on('progress', (share: number) => showLoading(0.12 + share * 0.78));
         loadArt(this);
         loadMenuBits(this);
         // The chapter map's painting: its wind is worked out below, so the map opens without a stall.
@@ -38,6 +41,8 @@ export class Boot extends Phaser.Scene {
             if (started || !alive) return;
             started = true;
             this.scene.start('MainMenu');
+            // The menu takes it away once it stands; this is in case the menu is skipped.
+            this.time.delayedCall(1500, hideLoading);
         };
         const fonts = document.fonts?.load
             ? // The sample text matters: without Cyrillic in it only the Latin half of the font is fetched.

@@ -13,7 +13,7 @@
  * | 1   | Тесный лаз      | a cracked ceiling held up by something you can walk through | loose, false floor     | 4   | 0 / 0 / 0      |
  * | 2   | Чёрный ход      | the cage hangs over the saw; a hidden rat needs its own way | turnstile, sneak       | 4   | 0 / 0 / 0      |
  * | 3   | Падающий мост   | the falling wall is the bridge, stopped by the only block   | mousetrap, false floor | 4   | 0 / 0 / 0      |
- * | 4   | Ложная клетка   | the fake cage is a trapdoor, and the only way down          | trapdoor, wall, cliff  | 4   | 0 / 0 / 0      |
+ * | 4   | Ложная нора     | the fake burrow is a trapdoor, and the only way down          | trapdoor, wall, cliff  | 4   | 0 / 0 / 0      |
  * | 5   | Копия-ключ      | the copy that runs back is the one who opens the bars       | cloner, plate, cobweb  | 4   | 0 / 0 / 0      |
  * | 6   | Воронья тьма    | the magnet drags the climbing spring, the crow takes a piece | magnet, crow           | 5   | 0 / 0 / 0      |
  * | 7   | Ржавая тишина   | the rusty spring spends two of three bangs: the rest quietly | rusty, noise, cliff    | 5   | 0 / 0 / 0      |
@@ -62,7 +62,7 @@ export const CH7: Designed[] = [
         // sends every second rat back to the spikes behind the burrow, and once a rat is out a
         // hidden burrow on the right lets out one more, running left — over a pit, toward the saw.
         name: 'Чёрный ход',
-        card: 'Клетка висит прямо над пилой',
+        card: 'Нора прямо над пилой',
         hint: 'Вертушка разворачивает каждую вторую. А справа в темноте кто-то скребётся',
         rows: map([
             '......................',
@@ -123,9 +123,9 @@ export const CH7: Designed[] = [
         // Two cages in the dark: the one on the top floor is a trapdoor, and it is the only way down
         // to the real one. The drop is deadly without hay. Below, an invisible wall turns the rats
         // back, and a saw guards the cage.
-        name: 'Ложная клетка',
-        card: 'Две клетки. Одна врёт',
-        hint: 'Лживая клетка — это люк. Вниз так вниз, только приземляйтесь мягко',
+        name: 'Ложная нора',
+        card: 'Две норы. Одна врёт',
+        hint: 'Лживая нора — это люк. Вниз так вниз, только приземляйтесь мягко',
         rows: map([
             '......................',
             '......................',

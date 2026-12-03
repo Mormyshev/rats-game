@@ -245,13 +245,28 @@ export function drawMachines(d: DrawCtx) {
                 t.slice(cx, cy, 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left, false);
                 t.fillPath();
             }
-            // Time is up: the cage is locked, padlock and all.
-            const cage = d.view.goalCage;
-            const layered = d.view.cageLayers.length > 0;
-            const want = clock.shut ? 'cage-locked' : layered ? 'cage-body' : 'cage';
-            if (cage && cage.frame.name !== want) cage.setFrame(want);
-            // The locked picture has its own shut door: the painted door layer steps aside.
-            for (const layer of d.view.cageLayers) if (layer !== cage) layer.setVisible(!clock.shut);
+            // Time is up: a grate drops over the burrow's mouth, padlock and all (its own picture
+            // once drawn, else iron bars drawn over the mouth).
+            const burrow = d.view.goalCage;
+            if (burrow && burrow.scene.textures.get(ATLAS).has('burrow-locked')) {
+                if (!burrow.getData('open')) burrow.setData('open', burrow.frame.name);
+                const want = clock.shut ? 'burrow-locked' : (burrow.getData('open') as string);
+                if (burrow.frame.name !== want) burrow.setFrame(want);
+            } else if (clock.shut) {
+                const foot = cellY(gr + 1);
+                t.lineStyle(3, 0x3a3f47, 1);
+                for (let i = -2; i <= 2; i++) {
+                    const x = cx + i * 6;
+                    const h = 22 * Math.sqrt(Math.max(0, 1 - (i * 6 / 15) ** 2));
+                    t.lineBetween(x, foot, x, foot - h);
+                }
+                t.lineStyle(2.5, 0x3a3f47, 1);
+                t.lineBetween(cx - 14, foot - 11, cx + 14, foot - 11);
+                t.fillStyle(0xb08d3c, 1);
+                t.fillRoundedRect(cx - 4, foot - 13, 8, 7, 1.5);
+                t.lineStyle(1.5, 0x6b5320, 1);
+                t.strokeCircle(cx, foot - 14, 2.5);
+            }
         }
     }
 }

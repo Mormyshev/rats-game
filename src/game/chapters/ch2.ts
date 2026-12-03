@@ -12,7 +12,7 @@
  *                       both ways
  *  4  Пыльный мост      a hidden bridge mid-chasm: blow the rats onto it, jump from   N            2    0     7
  *                       there (the near edge jumps into spikes)
- *  5  Ржавая клетка     the near cage is a trapdoor, the real one is below it: catch  T Q          2    0     5
+ *  5  Старая нора       the near burrow is a trapdoor, the real one is below it: catch  T Q          2    0     5
  *                       the fall and turn them in
  *  6  Шаткий свод       prop the loose brick with something the rats walk through    L            2    0     2
  *  7  Хитрое сено       box the mousetrap and hop the box; hay props the brick above  M L          3    0     0
@@ -153,9 +153,9 @@ export const CH2: Designed[] = [
     {
         // The cage at the end of the floor is a rusty fake over a trapdoor. The real one is
         // below, in a pocket beside the shaft: the trapdoor is the way down, if the fall is caught.
-        name: 'Ржавая клетка',
-        card: 'Клетка совсем рядом',
-        hint: 'Кривая ржавая клетка — ловушка. Но кто сказал, что в люк нельзя падать?',
+        name: 'Старая нора',
+        card: 'Нора совсем рядом',
+        hint: 'Старая обвалившаяся нора — ловушка. Но кто сказал, что в люк нельзя падать?',
         rows: map([
             '......................',
             '......................',
@@ -275,7 +275,7 @@ export const CH2: Designed[] = [
         // end of the floor is a fake; the real one is back the other way.
         name: 'Костяшка',
         card: 'Плита ляжет мостом',
-        hint: 'Плита ляжет мостом, но крыса, что её толкнёт, отскочит к шипам. И присмотритесь к клетке внизу',
+        hint: 'Плита ляжет мостом, но крыса, что её толкнёт, отскочит к шипам. И присмотритесь к норе внизу',
         rows: map([
             '......................',
             '......................',
@@ -428,7 +428,7 @@ export const CH2: Designed[] = [
         // over the spikes. Meanwhile ours wait, running back and forth over a cracked tile.
         name: 'Нежданный гость',
         card: 'Решётка заперта с той стороны',
-        hint: 'До плиты за клеткой вашим не дойти. А вот из щели у стены кто-то выйдет навстречу',
+        hint: 'До плиты за норой вашим не дойти. А вот из щели у стены кто-то выйдет навстречу',
         rows: map([
             '......................',
             '......................',

@@ -2,10 +2,12 @@ import * as Phaser from 'phaser';
 import { addMask, hsv, smooth, type Rect } from './paint-mask';
 
 /**
- * Wind in the chapter map's painting: leaves of bushes, ivy and ferns flutter, the big tree crowns
- * and the treeline sway slowly. One shader reads each pixel from a point nudged by a smooth field,
- * a fraction of a pixel to two pixels, and only where the weight texture lets it: houses, stones,
- * the trail and the clearings stay exactly the painted picture. The weights are worked out once
+ * Wind in the chapter map's painting. The foliage used to stir everywhere all the time, and the
+ * whole picture seemed to float. Now the painting is still,
+ * and every so often one breath of wind crosses the map from left to right: where it passes, the
+ * leaves of bushes, ivy and ferns flutter and the crowns lean a little, then settle. One shader reads
+ * each pixel from a point nudged by a smooth field, under a pixel, and only where the weight texture
+ * lets it: houses, stones, the trail and the clearings stay exactly the painted picture. The weights are worked out once
  * from the painting's colours inside the rectangles below (map pixels).
  */
 
@@ -31,22 +33,29 @@ vec2 uv(vec2 q) {
     vec2 k = q / uSize;
     return vec2(k.x, 1.0 - k.y);
 }
-float gust(float t) {
-    float g = 0.5 + 0.3 * sin(t * 0.55) + 0.2 * sin(t * 1.31 + 1.7);
-    return 0.35 + 0.65 * clamp(g, 0.0, 1.0);
+/**
+ * One breath of wind crossing the map every 12 s: a soft band, a few hundred pixels wide, that
+ * rises and fades as it passes. Outside it the painting does not move at all.
+ */
+float gust(vec2 p, float s) {
+    float period = 12.0;
+    float run = uSize.x + 1400.0;
+    float centre = mod(s, period) / period * run - 700.0;
+    float d = (p.x - centre + (p.y - uSize.y * 0.5) * 0.25) / 320.0;
+    return exp(-d * d);
 }
-/** Bushes, ivy and ferns: a breeze travels through them left to right, each clump moving whole. */
+/** Bushes, ivy and ferns: as the breath passes, each clump flutters, a little under a pixel. */
 vec2 leafField(vec2 p) {
     float s = uTime;
-    float g = gust(s - p.x * 0.003);
+    float g = gust(p, s);
     float ph = p.x * 0.011 + p.y * 0.007;
-    return vec2(-g * (1.5 * sin(s * 1.7 + ph) + 0.4 * sin(s * 3.1 + ph * 1.6)), -g * 0.5 * sin(s * 2.1 + ph * 1.3 + 1.0));
+    return vec2(-g * (0.7 * sin(s * 2.2 + ph) + 0.2 * sin(s * 3.7 + ph * 1.6)), -g * 0.25 * sin(s * 2.6 + ph * 1.3 + 1.0));
 }
-/** Tree crowns and the treeline: slow and heavy, the tops move most. */
+/** Tree crowns and the treeline: they lean away with the breath and come back, heavy and slow. */
 vec2 crownField(vec2 p) {
     float s = uTime;
-    float g = gust(s * 0.7 - p.x * 0.002);
-    return vec2(-g * (1.6 * sin(s * 0.9 + p.x * 0.006 + p.y * 0.006) + 0.35 * sin(s * 2.1 + p.x * 0.015)), -g * 0.5 * sin(s * 1.2 + p.x * 0.007));
+    float g = gust(p - vec2(160.0, 0.0), s);
+    return vec2(-g * (0.9 + 0.25 * sin(s * 1.4 + p.x * 0.01)), -g * 0.2 * sin(s * 1.1 + p.x * 0.007));
 }
 void main() {
     vec2 p = vec2(outTexCoord.x, 1.0 - outTexCoord.y) * uSize;

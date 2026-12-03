@@ -14,7 +14,7 @@ type Page = 'yard' | 'cellar' | 'feats';
 
 /** The painted picture shown for each trap (the wall traps use their book-only frames). */
 const ICON: Record<TrapKey, string> = {
-    floor: 'book-floor', wall: 'ghost-glow', plate: 'bars-gate', bridge: 'lift-bridge', fake: 'cage-fake', loose: 'book-loose',
+    floor: 'book-floor', wall: 'ghost-glow', plate: 'bars-gate', bridge: 'lift-bridge', fake: 'burrow-fake', loose: 'book-loose',
     snare: 'mousetrap-armed', turn: 'turnstile', domino: 'book-domino', scales: 'scales-pan', bait: 'bait-cheese', crow: 'crow-perch',
     rusty: 'rusty-spring-broken', sneak: 'burrow-open', cliff: 'book-cliff', dark: 'tool-lantern', draft: 'vent-grille', oil: 'oil-puddle',
     timer: 'door-clock', web: 'cobweb', pipes: 'pipe-exit', water: 'drip-pipe', belt: 'book-belt', magnet: 'magnet', noise: 'noise-meter',
@@ -98,7 +98,8 @@ export class TrapBook extends Phaser.Scene {
             const y = FIRST_Y + Math.floor(i / 5) * GAP_Y;
             const open = found.has(entry.key);
             keep(addFrame(this, open ? 'card' : 'slot', x, y, CARD_W, CARD_H).setDepth(2).setAlpha(open ? 1 : 0.75));
-            const frame = ICON[entry.key];
+            // The fake burrow is the burrow faded until its own picture is drawn.
+            const frame = entry.key === 'fake' && !this.textures.get(ATLAS).has('burrow-fake') ? 'hole' : ICON[entry.key];
             if (!open) {
                 // Not met yet: nothing of it shows, only a question mark.
                 keep(this.add.text(x, y - 34, '?', { fontFamily: DISPLAY, fontSize: '46px', color: MUTED_HEX }).setOrigin(0.5).setDepth(4).setAlpha(0.45));
@@ -106,6 +107,7 @@ export class TrapBook extends Phaser.Scene {
                 const icon = keep(this.add.image(x, y - 34, ATLAS, frame).setDepth(4));
                 icon.setScale(Math.min(116 / icon.frame.realWidth, 58 / icon.frame.realHeight));
                 if (entry.key === 'bridge' || entry.key === 'wall') icon.setTint(0xcfe0ff).setAlpha(0.9);
+                if (frame === 'hole') icon.setTint(0xc9bba6);
             }
             keep(this.add.text(x, y + 14, open ? entry.name : '???', { fontFamily: DISPLAY, fontSize: '19px', color: open ? GOLD_HEX : MUTED_HEX }).setOrigin(0.5).setDepth(4));
             keep(this.add.text(x, y + 46, open ? entry.hint : 'ещё не встречался', {

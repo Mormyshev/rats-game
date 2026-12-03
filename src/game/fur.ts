@@ -19,16 +19,18 @@ const paintedKey = (id: FurId) => `rats-${id}`;
 export interface Fur {
     id: FurId;
     name: string;
-    /** The achievement that opens it; none for the rat's own cream. */
+    /** The achievement that gives it free; none for the rat's own cream. */
     achievement?: string;
+    /** Its price in cheese, to have it before the achievement. */
+    price?: number;
 }
 
 export const FURS: Fur[] = [
     { id: 'cream', name: 'Кремовая' },
-    { id: 'ginger', name: 'Рыжая', achievement: 'yard' },
-    { id: 'smoke', name: 'Дымчатая', achievement: 'cellar' },
-    { id: 'charcoal', name: 'Угольная', achievement: 'trials' },
-    { id: 'pinto', name: 'Пятнистая', achievement: 'machines' },
+    { id: 'ginger', name: 'Рыжая', achievement: 'yard', price: 300 },
+    { id: 'smoke', name: 'Дымчатая', achievement: 'cellar', price: 450 },
+    { id: 'charcoal', name: 'Угольная', achievement: 'trials', price: 650 },
+    { id: 'pinto', name: 'Пятнистая', achievement: 'machines', price: 900 },
 ];
 
 export const furTable = (id: FurId) => `fur-${id}`;

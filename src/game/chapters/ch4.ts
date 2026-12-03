@@ -470,7 +470,7 @@ export const CH4: Designed[] = [
         // must be turned in the air; the draught would blow them past the oil; and on the oil
         // only a piece standing in the slick itself still works.
         name: 'Бой часов',
-        card: 'Клетку запрут ровно в срок',
+        card: 'Нору запрут ровно в срок',
         hint: 'Здесь весь подвал разом, а часы не ждут. Каждая ловушка уже знакома',
         rows: map([
             '......................',

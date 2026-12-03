@@ -7,7 +7,7 @@ import { LevelDef, levelsIn, ZONES } from '../levels';
 import { approach, clamp01, diveInto, ensureSoft, inOutSine, outBack, outCubic, settleFrom } from '../motion';
 import { draftFromLevel, saveCurrent } from '../workshop';
 import { gateStars, levelLock, levelOpen } from '../unlock';
-import { isAdmin } from '../admin';
+import { canEdit } from '../admin';
 import { play, playMusic } from '../sfx';
 import { DISPLAY, FONT, GOLD, GOLD_HEX, H, MUTED_HEX, W, WHITE_HEX } from '../theme';
 import { createButton, onKey } from '../widgets';
@@ -29,6 +29,10 @@ const STAR_GAP = 21;
 const CASCADE_DELAY_MS = 120;
 const CASCADE_STAGGER_MS = 32;
 const CASCADE_MS = 300;
+/** The chapter line: when its first letter starts to rise, the step to the next, how long each rises. */
+const BLURB_DELAY_MS = 350;
+const BLURB_STAGGER_MS = 34;
+const BLURB_RISE_MS = 260;
 /** Under the pointer a card rises this far and grows by this share; pressed, it gives a little. */
 const LIFT = 7;
 const GROW = 0.045;
@@ -58,6 +62,8 @@ export class LevelSelect extends Phaser.Scene {
     private cards: Card[] = [];
     private stars: StarMap = {};
     private footer!: Phaser.GameObjects.Text;
+    /** The chapter's line, one letter at a time rising into place. */
+    private blurbLetters: Array<{ text: Phaser.GameObjects.Text; at: number }> = [];
     private clock = 0;
 
     constructor() {
@@ -131,6 +137,18 @@ export class LevelSelect extends Phaser.Scene {
             fontSize: '15px',
             color: MUTED_HEX,
         }).setOrigin(0.5).setAlpha(0.75).setDepth(4);
+        // The line is the same text laid out letter by letter where the whole line would stand.
+        this.footer.setVisible(false);
+        this.blurbLetters = [];
+        const left = this.footer.x - this.footer.width / 2;
+        const measure = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '15px' }).setVisible(false);
+        [...zone.blurb].forEach((ch, i) => {
+            measure.setText(zone.blurb.slice(0, i));
+            const text = this.add.text(left + measure.width, H - 24, ch, { fontFamily: FONT, fontSize: '15px', color: MUTED_HEX })
+                .setOrigin(0, 0.5).setAlpha(0).setDepth(4);
+            this.blurbLetters.push({ text, at: BLURB_DELAY_MS + i * BLURB_STAGGER_MS });
+        });
+        measure.destroy();
 
         onKey(this, 'ESC', () => this.leave(zone.id));
 
@@ -213,13 +231,14 @@ export class LevelSelect extends Phaser.Scene {
             play('ui-back');
             const why = levelLock(level.zone, index, this.stars);
             if (!why) return;
-            this.footer.setText(why.gate > 0
+            for (const letter of this.blurbLetters) letter.text.setVisible(false);
+            this.footer.setVisible(true).setText(why.gate > 0
                 ? `Нужно ★ ${why.gate} в этой главе, сейчас ★ ${why.have}`
                 : `Сначала пройдите «${why.waitFor?.name ?? ''}»`).setAlpha(1).setColor(GOLD_HEX);
         });
 
-        // Editing levels is for the authors only (admin.ts).
-        if (isAdmin()) {
+        // Editing levels is for the authors and the crown (admin.ts).
+        if (canEdit()) {
             const edit = this.add.text(x + CELL_W / 2 - 14, y - CELL_H / 2 + 14, 'править', {
                 fontFamily: FONT,
                 fontSize: '12px',
@@ -240,6 +259,10 @@ export class LevelSelect extends Phaser.Scene {
         this.clock += delta;
         const t = this.clock;
         const s = t / 1000;
+        for (const letter of this.blurbLetters) {
+            const k = clamp01((t - letter.at) / BLURB_RISE_MS);
+            letter.text.setAlpha(0.75 * k).setY(H - 24 + 8 * (1 - outCubic(k)));
+        }
         for (const card of this.cards) {
             // The wave in: each card rises into place, fading in and settling with a little spring.
             const k = (t - CASCADE_DELAY_MS - card.index * CASCADE_STAGGER_MS) / CASCADE_MS;

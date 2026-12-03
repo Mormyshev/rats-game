@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { drawLevelStructure, drawSaw, drawShaft, drawSlab, drawSlide, drawSlideMark, drawStars, SKY } from '../art';
 import { EventBus } from '../EventBus';
+import { isAdmin } from '../admin';
 import { saveCampaignLevel } from '../levels';
 import { createWorld, SLIDE_CHARS, slabSlide, slideCovers, slideKind, slideTravel, TOOLS, type Tool, type World } from '../logic';
 import { TRAP_MARKS } from '../traps';
@@ -447,7 +448,7 @@ export class Editor extends Phaser.Scene {
             text.setText(String(this.draft.kit[tool]));
             text.setColor(this.draft.kit[tool] > 0 ? GOLD_HEX : WHITE_HEX);
         }
-        this.saveButton.setLabel(campaignLevelId(this.draft.id) === null ? 'Сохранить' : 'В игру');
+        this.saveButton.setLabel(campaignLevelId(this.draft.id) === null || !isAdmin() ? 'Сохранить' : 'В игру');
     }
 
     private bumpQuota(delta: number) {
@@ -482,6 +483,16 @@ export class Editor extends Phaser.Scene {
 
     private store() {
         const levelId = campaignLevelId(this.draft.id);
+        if (levelId !== null && !isAdmin()) {
+            // A player with the crown keeps their edit of a game level as a copy of their own.
+            this.draft = { ...cloneDraft(this.draft), id: blankDraft().id, name: `${this.draft.name} (моя)` };
+            upsertLibrary(this.draft);
+            this.persist();
+            this.refreshChrome();
+            this.setStatus('Своя версия в «Мои уровни»');
+            play('save');
+            return;
+        }
         if (levelId === null) {
             upsertLibrary(this.draft);
             this.persist();
@@ -506,7 +517,7 @@ export class Editor extends Phaser.Scene {
                 this.setStatus('Сервер ещё старый. Перезапусти его и нажми «В игру» снова');
                 return;
             }
-            this.setStatus('Нужны нора, клетка и хотя бы одна деталь');
+            this.setStatus('Нужны две норы, откуда и куда, и хотя бы одна деталь');
         });
     }
 
@@ -525,7 +536,7 @@ export class Editor extends Phaser.Scene {
             return;
         }
         if (!draftHas(this.draft, 'Gg')) {
-            this.setStatus('Поставь клетку из двух клеток');
+            this.setStatus('Поставь нору-финиш на две клетки');
             return;
         }
         this.persist();

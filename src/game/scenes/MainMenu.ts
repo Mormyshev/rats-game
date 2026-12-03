@@ -9,6 +9,7 @@ import { openSoundPanel } from '../sound-panel';
 import { DISPLAY, H, MUTED_HEX, W } from '../theme';
 import { createButton, onKey } from '../widgets';
 import { gameReady } from '../yandex';
+import { hideLoading } from '../../loading';
 
 const GAME_TITLE = 'ХВОСТАТЫЙ МАРШРУТ';
 
@@ -33,7 +34,7 @@ export class MainMenu extends Phaser.Scene {
         // Wind, the rat, the windmill, the stars and the lantern's light (see menu-motion.ts).
         this.motion = new MenuMotion(this, 0);
 
-        const subtitle = this.add.text(W / 2, 708, 'выведи всех крыс из норы в клетку', {
+        const subtitle = this.add.text(W / 2, 708, 'проведи всех крыс от норы до норы', {
             fontFamily: DISPLAY,
             fontSize: '18px',
             color: MUTED_HEX,
@@ -74,6 +75,7 @@ export class MainMenu extends Phaser.Scene {
 
         // The menu can be used now: the platform may take its loading screen away.
         gameReady();
+        hideLoading();
         EventBus.emit('current-scene-ready', this);
     }
 
