@@ -35,8 +35,8 @@ interface Step {
     done?: (p: CoachProbe) => boolean;
     /** Dim the screen round the window (off while the rats run, so the run can be watched). */
     dim?: boolean;
-    /** Pictures shown in the card beside the text (atlas frames, once drawn): the mouse's buttons. */
-    pictures?: string[];
+    /** Pictures shown in the card beside the text: each a mouse's and a finger's frame, picked by the device. */
+    pictures?: Array<[string, string]>;
 }
 
 const cells = (c: number, r: number, w = 1, h = 1): Rect => ({ x: ORIGIN_X + c * TILE, y: ORIGIN_Y + r * TILE, w: w * TILE, h: h * TILE });
@@ -63,7 +63,7 @@ export const FIRST_LESSON: Step[] = [
         text: 'Левая кнопка мыши ставит деталь, а по стоящей — разворачивает её. Правая кнопка убирает. На телефоне: тап — поставить, долгое нажатие — убрать.',
         target: () => pad(cells(9, 7), 4),
         dim: true,
-        pictures: ['mouse-lmb', 'mouse-rmb'],
+        pictures: [['mouse-lmb', 'hand-tap'], ['mouse-rmb', 'hand-hold']],
     },
     { text: 'Ошибся — «Заново» уберёт все поставленные детали.', target: (p) => p.button('reset'), dim: true },
     { text: 'Застрял — «Подсказка» покажет, куда что ставить. Подсказки открывает шапка «Кепка» из лавки.', target: (p) => p.button('hint'), dim: true },
@@ -135,11 +135,14 @@ export class Coach {
         // The mouse's buttons (or a finger) drawn beside the words, when those pictures exist.
         for (const picture of this.pictures) picture.destroy();
         this.pictures = [];
-        const frames = (step.pictures ?? []).filter((frame) => this.scene.textures.get(ATLAS).has(frame));
+        // A phone gets the finger, a computer the mouse.
+        const touch = this.scene.sys.game.device.input.touch && !this.scene.sys.game.device.os.desktop;
+        const frames = (step.pictures ?? []).map(([mouse, hand]) => (touch ? hand : mouse)).filter((frame) => this.scene.textures.get(ATLAS).has(frame));
         const side = frames.length > 0 ? 74 : 0;
-        frames.forEach((frame, i) => {
-            const picture = this.scene.add.image(-CARD_W / 2 + 46 + i * 0, 0, ATLAS, frame);
+        frames.forEach((frame) => {
+            const picture = this.scene.add.image(-CARD_W / 2 + 52, 0, ATLAS, frame);
             picture.setScale(56 / Math.max(picture.frame.realWidth, picture.frame.realHeight));
+            picture.setData('base', picture.scaleX);
             this.pictures.push(picture);
         });
         this.card.add(this.pictures);
@@ -149,11 +152,11 @@ export class Coach {
         const lines = Math.max(1, this.text.height / 24);
         // The frame is drawn at the art's scale: its size is set in its own pixels.
         const scale = this.cardFrame.scaleX || 1;
-        const height = Math.max(100, 58 + lines * 24);
+        const height = Math.max(100, 58 + lines * 24, this.pictures.length * 66 + 30);
         this.cardFrame.setSize(CARD_W / scale, height / scale);
         this.text.setY(step.done ? 0 : -12);
         // Two pictures stand one above the other at the card's left.
-        this.pictures.forEach((picture, i) => picture.setY((i - (this.pictures.length - 1) / 2) * Math.min(60, height / 2 - 8)));
+        this.pictures.forEach((picture, i) => picture.setY((i - (this.pictures.length - 1) / 2) * 64 - 6));
         this.more.setY(height / 2 - 18);
     }
 
@@ -191,6 +194,11 @@ export class Coach {
         const pop = outBack(clamp01(u / 0.3));
         this.card.setPosition(cx, cy + (1 - clamp01(u / 0.3)) * 10).setScale(0.85 + 0.15 * pop).setAlpha(clamp01(u / 0.18));
         this.more.setAlpha(0.6 + 0.4 * Math.sin(u * 4));
+        // The pictures press in turn: each swells a little, one after the other.
+        this.pictures.forEach((picture, i) => {
+            const beat = Math.max(0, Math.sin(u * 3.2 - i * Math.PI));
+            picture.setScale(picture.getData('base') * (1 + 0.08 * beat)).setAlpha(0.85 + 0.15 * beat);
+        });
     }
 
     private draw(target: Rect | null, u: number) {
@@ -278,7 +286,7 @@ export function lessonSteps(levelId: number, card: string): Step[] {
         }
     });
     if (index === 1) {
-        steps.push({ text: 'Чтобы убрать деталь, нажми на неё правой кнопкой мыши или подержи пальцем.', target: () => pad(cells(fix[0].c, fix[0].r), 4), dim: true, pictures: ['mouse-rmb', 'hand-hold'] });
+        steps.push({ text: 'Чтобы убрать деталь, нажми на неё правой кнопкой мыши или подержи пальцем.', target: () => pad(cells(fix[0].c, fix[0].r), 4), dim: true, pictures: [['mouse-rmb', 'hand-hold']] });
     }
     steps.push({ text: 'Готово. Нажми «Пуск»!', target: (p) => p.button('start'), done: (p) => p.world().running, dim: true });
     steps.push({ text: card ? `${card}. Смотри!` : 'Смотри!', target: () => null, done: (p) => p.finished() });
