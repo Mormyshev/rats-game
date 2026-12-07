@@ -1,4 +1,5 @@
 {
+<<<<<<< HEAD
   "name": "template-react-ts",
   "description": "A Phaser 3 TypeScript project template that demonstrates React communication and uses Vite for bundling.",
   "version": "1.1.0",
@@ -25,6 +26,25 @@
     "build": "node log.js build & vite build --config vite/config.prod.mjs",
     "dev-nolog": "vite --config vite/config.dev.mjs",
     "build-nolog": "vite build --config vite/config.prod.mjs"
+=======
+  "name": "khvostatyi-marshrut",
+  "version": "1.0.0",
+  "private": true,
+  "description": "«Хвостатый маршрут» — браузерная головоломка на Phaser 4: проведи всех крыс из норы в клетку.",
+  "scripts": {
+    "dev": "vite --config vite/config.dev.mjs",
+    "build": "vite build --config vite/config.prod.mjs",
+    "preview": "vite preview --config vite/config.prod.mjs --port 8080",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "check": "node scripts/run.mjs check-levels",
+    "report": "node scripts/run.mjs chapter-report",
+    "solve": "node scripts/run.mjs solve",
+    "trace": "node scripts/run.mjs trace",
+    "build:yandex": "vite build --config vite/config.prod.mjs && node scripts/zip-dist.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+>>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
   },
   "dependencies": {
     "phaser": "4.0.0",
@@ -32,6 +52,7 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+<<<<<<< HEAD
     "@eslint/js": "^9.22.0",
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
@@ -44,5 +65,13 @@
     "typescript-eslint": "^8.26.1",
     "vite": "^6.3.1",
     "terser": "^5.28.1"
+=======
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "@vitejs/plugin-react": "^4.3.4",
+    "terser": "^5.28.1",
+    "typescript": "~5.7.2",
+    "vite": "^6.3.1"
+>>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
   }
 }

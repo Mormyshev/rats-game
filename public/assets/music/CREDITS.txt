@@ -1,0 +1,11 @@
+Music for «Хвостатый маршрут», made for the game by the project team.
+Before selling the game, check that the licence the tracks were made under allows commercial use.
+
+menu.mp3    main menu, zone map, shop, trap book   76 s loop
+yard.mp3    tutorial, Двор, Подвохи двора          59 s loop
+cellar.mp3  Подвал, Подвохи подвала                64 s loop
+trials.mp3  Испытания                              84 s loop
+win.mp3     level won                              4.6 s jingle
+
+Game copies: 128 kbps, cover art stripped, levels matched within 1 dB (ffmpeg volume).
+Each track ends on a short fade; sfx.ts starts the next round 1.6 s before the end.

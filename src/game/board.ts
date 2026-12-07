@@ -7,10 +7,31 @@ export interface Kit {
     ramp: number;
     fan: number;
     gate: number;
+<<<<<<< HEAD
 }
 
 export function kit(partial: Partial<Kit>): Kit {
     return { block: 0, spring: 0, ladder: 0, ramp: 0, fan: 0, gate: 0, ...partial };
+=======
+    /** Softens a fall from any height. */
+    hay: number;
+    /** A floor laid in one cell: bridges a gap, covers a belt. */
+    plank: number;
+    /** Throws a rat eight cells forward. */
+    catapult: number;
+    /** Lights the dark cellar round it. */
+    lantern: number;
+    /** Taken by the first rat to pass: its next fall is a slow, safe glide. */
+    umbrella: number;
+    /** Holds each rat that reaches it for a second. */
+    hourglass: number;
+    /** Turns a rat that smells it (four cells along the floor) toward it; the first to arrive eats it. */
+    cheese: number;
+}
+
+export function kit(partial: Partial<Kit>): Kit {
+    return { block: 0, spring: 0, ladder: 0, ramp: 0, fan: 0, gate: 0, hay: 0, plank: 0, catapult: 0, lantern: 0, umbrella: 0, hourglass: 0, cheese: 0, ...partial };
+>>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
 }
 
 export function board(): string[] {

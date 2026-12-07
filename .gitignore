@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+<<<<<<< HEAD
+=======
+
+# The archive for the Yandex Games console (npm run build:yandex)
+yandex-games.zip
+>>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5

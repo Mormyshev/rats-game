@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
+<<<<<<< HEAD
 const phasermsg = () => {
     return {
         name: 'phasermsg',
@@ -17,11 +18,16 @@ const phasermsg = () => {
     }
 }
 
+=======
+>>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
 export default defineConfig({
     base: './',
     plugins: [
         react(),
+<<<<<<< HEAD
         phasermsg()
+=======
+>>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
     ],
     logLevel: 'warning',
     build: {

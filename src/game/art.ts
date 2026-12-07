@@ -243,6 +243,7 @@ export function drawLevelStructure(g: Phaser.GameObjects.Graphics, level: LevelD
         }
     }
 
+<<<<<<< HEAD
     const goal = goalBounds(level);
     if (goal) drawMachine(g, ox, oy, goal.c0, goal.r0, goal.c1, goal.r1, goal.face, 0.5);
 }
@@ -266,6 +267,48 @@ export function goalBounds(level: LevelDef): { c0: number; r0: number; c1: numbe
     }
     if (c1 < 0) return null;
     return { c0, r0, c1, r1, face };
+=======
+    for (const goal of goalCages(level)) drawMachine(g, ox, oy, goal.c0, goal.r0, goal.c1, goal.r1, goal.face, 0.5);
+}
+
+/**
+ * Every cage on the board: each run of touching cage cells is one cage. A level may have two
+ * (a rat sent the other way has a cage of its own), so never one box around all of them.
+ */
+export function goalCages(level: LevelDef): Array<{ c0: number; r0: number; c1: number; r1: number; face: Dir }> {
+    const isCage = (c: number, r: number) => r >= 0 && r < ROWS && c >= 0 && c < COLS && (level.rows[r][c] === 'G' || level.rows[r][c] === 'g');
+    const seen = new Set<string>();
+    const cages: Array<{ c0: number; r0: number; c1: number; r1: number; face: Dir }> = [];
+    for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+            if (!isCage(c, r) || seen.has(`${c},${r}`)) continue;
+            const cage = { c0: c, r0: r, c1: c, r1: r, face: 1 as Dir };
+            const stack: Array<[number, number]> = [[c, r]];
+            seen.add(`${c},${r}`);
+            while (stack.length > 0) {
+                const [x, y] = stack.pop()!;
+                cage.c0 = Math.min(cage.c0, x);
+                cage.c1 = Math.max(cage.c1, x);
+                cage.r0 = Math.min(cage.r0, y);
+                cage.r1 = Math.max(cage.r1, y);
+                if (level.rows[y][x] === 'g') cage.face = -1;
+                for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as Array<[number, number]>) {
+                    if (!isCage(nx, ny) || seen.has(`${nx},${ny}`)) continue;
+                    seen.add(`${nx},${ny}`);
+                    stack.push([nx, ny]);
+                }
+            }
+            // The door goes on the side the rats can come from: against a wall on one side and open
+            // on the other, the open side wins whatever letter the map used.
+            const wall = (x: number) => x < 0 || x >= COLS || level.rows[cage.r1][x] === '#';
+            const leftOpen = !wall(cage.c0 - 1);
+            const rightOpen = !wall(cage.c1 + 1);
+            if (leftOpen !== rightOpen) cage.face = leftOpen ? 1 : -1;
+            cages.push(cage);
+        }
+    }
+    return cages;
+>>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
 }
 
 export function drawMachine(
@@ -634,6 +677,157 @@ export function drawPiece(
     else drawGate(g, x, y, tile, dir, alpha);
 }
 
+<<<<<<< HEAD
+=======
+/** Five-point star, filled gold when earned, a faint outline when not. */
+export function drawStar(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number, filled: boolean, alpha = 1) {
+    const points: Array<{ x: number; y: number }> = [];
+    for (let i = 0; i < 10; i++) {
+        const angle = -Math.PI / 2 + (i * Math.PI) / 5;
+        const radius = i % 2 === 0 ? r : r * 0.45;
+        points.push({ x: x + Math.cos(angle) * radius, y: y + Math.sin(angle) * radius });
+    }
+    if (filled) {
+        g.fillStyle(GOLD, alpha);
+        g.fillPoints(points as Phaser.Math.Vector2[], true);
+    }
+    g.lineStyle(1.5, GOLD, filled ? alpha : alpha * 0.45);
+    g.strokePoints(points as Phaser.Math.Vector2[], true);
+}
+
+/**
+ * A thrown-object arc for a launch path whose x moves one cell per step: a parabola through the
+ * start, the highest interior point and the end. Returned as y for a given x, in the points' units.
+ * Horizontal speed stays constant along a launch, so following this in time is a real throw:
+ * steepest right after the push, slowing to the top, speeding up on the way down.
+ */
+export function launchArc(points: Array<[number, number]>): (x: number) => number {
+    const first = points[0];
+    const last = points[points.length - 1];
+    if (points.length < 3 || first[0] === last[0]) {
+        return (x) => first[1] + ((last[1] - first[1]) * (x - first[0])) / ((last[0] - first[0]) || 1);
+    }
+    // A launch moves one column a step, so the curve can pass through the middle of every cell the
+    // rat really flies through. A single parabola through the top cell bulged past them, into the
+    // brick of a low roof or a box beside the flight.
+    const pts = [...points].sort((a, b) => a[0] - b[0]);
+    const n = pts.length;
+    for (let i = 1; i < n; i++) if (pts[i][0] === pts[i - 1][0]) return (x) => first[1] + ((last[1] - first[1]) * (x - first[0])) / (last[0] - first[0]);
+    const lean = (i: number, j: number) => (pts[j][1] - pts[i][1]) / (pts[j][0] - pts[i][0]);
+    const tangent = pts.map((_, i) => (i === 0 ? lean(0, 1) : i === n - 1 ? lean(n - 2, n - 1) : lean(i - 1, i + 1)));
+    return (x) => {
+        if (x <= pts[0][0]) return pts[0][1];
+        if (x >= pts[n - 1][0]) return pts[n - 1][1];
+        let i = 0;
+        while (i < n - 2 && x > pts[i + 1][0]) i++;
+        const [x0, y0] = pts[i];
+        const [x1, y1] = pts[i + 1];
+        const h = x1 - x0;
+        const s = (x - x0) / h;
+        const s2 = s * s;
+        const s3 = s2 * s;
+        return (2 * s3 - 3 * s2 + 1) * y0 + (s3 - 2 * s2 + s) * h * tangent[i] + (-2 * s3 + 3 * s2) * y1 + (s3 - s2) * h * tangent[i + 1];
+    };
+}
+
+/** Height of a running rat's body above the floor it stands on. */
+const RAT_BODY = 13;
+const LIGHT_GAP = 20;
+const LIGHT_SPEED = 0.05;
+const ARROW_SIZE = 8;
+/** Lights fade out over this distance before the arrowhead, so none ever sits on it. */
+const LIGHT_FADE_OUT = 26;
+/** A rat this close to the path counts as riding it. */
+const RIDER_REACH = 30;
+/** Lights up to this far ahead of a riding rat are hidden under its body, then fade back in. */
+const RIDER_CLEAR = 18;
+const RIDER_FADE = 22;
+
+/**
+ * Where a launcher sends a rat: golden lights running along a smooth curve from the
+ * piece to its landing cell, ending in an arrowhead. `alpha` below 1 draws it faint.
+ */
+export function drawGlowPath(
+    g: Phaser.GameObjects.Graphics,
+    fromC: number,
+    fromR: number,
+    cells: Array<[number, number]>,
+    ox: number,
+    oy: number,
+    elapsed: number,
+    alpha = 1,
+    startLift = 0,
+    riders: Array<{ x: number; y: number }> = [],
+) {
+    if (cells.length === 0) return;
+    // Drawn at the height of a rat's body (its feet are on the cell floor), so the rat flies along the lights.
+    const centre = (c: number, r: number) => ({ x: ox + c * TILE + TILE / 2, y: oy + (r + 1) * TILE - RAT_BODY });
+    // The same throw the rat flies (board-view drawRat): a curve through its cells, then to pixels.
+    const arc = launchArc([[fromC, fromR - startLift / TILE], ...cells]);
+    const endC = cells[cells.length - 1][0];
+    const samples = Math.max(8, Math.abs(endC - fromC) * 12);
+    const path = Array.from({ length: samples + 1 }, (_, i) => {
+        const c = fromC + ((endC - fromC) * i) / samples;
+        return centre(c, arc(c));
+    });
+    const acc = [0];
+    for (let i = 1; i < path.length; i++) acc.push(acc[i - 1] + Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y));
+    const total = acc[acc.length - 1];
+    const at = (d: number) => {
+        let i = 1;
+        while (i < acc.length - 1 && acc[i] < d) i++;
+        const seg = acc[i] - acc[i - 1] || 1;
+        const t = (d - acc[i - 1]) / seg;
+        const a = path[i - 1];
+        const b = path[i];
+        return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, angle: Math.atan2(b.y - a.y, b.x - a.x) };
+    };
+
+    // A rat flying this path "collects" the lights: those it has passed or is passing go dark.
+    let reached = -Infinity;
+    for (const rider of riders) {
+        let best = Infinity;
+        let at = 0;
+        for (let i = 0; i < path.length; i++) {
+            const gap = Math.hypot(path[i].x - rider.x, path[i].y - rider.y);
+            if (gap < best) {
+                best = gap;
+                at = acc[i];
+            }
+        }
+        if (best < RIDER_REACH) reached = Math.max(reached, at);
+    }
+
+    const stop = total - ARROW_SIZE * 1.4;
+    const shift = (elapsed * LIGHT_SPEED) % LIGHT_GAP;
+    for (let d = shift; d < stop; d += LIGHT_GAP) {
+        const collected = Math.max(0, Math.min(1, (d - reached - RIDER_CLEAR) / RIDER_FADE));
+        const fade = Math.min(1, d / 24, (stop - d) / LIGHT_FADE_OUT, collected);
+        if (fade <= 0.02) continue;
+        const p = at(d);
+        const a = alpha * fade;
+        g.fillStyle(GOLD, 0.16 * a);
+        g.fillCircle(p.x, p.y, 7.5);
+        g.fillStyle(GOLD, 0.4 * a);
+        g.fillCircle(p.x, p.y, 4.2);
+        g.fillStyle(0xfff0c0, 0.95 * a);
+        g.fillCircle(p.x, p.y, 2.2);
+    }
+
+    // The arrowhead marks where the rat lands; while one is on its way it would fly through it.
+    if (riders.length > 0) return;
+    const tip = at(total);
+    const cos = Math.cos(tip.angle);
+    const sin = Math.sin(tip.angle);
+    const point = (fx: number, fy: number) => ({ x: tip.x + fx * cos - fy * sin, y: tip.y + fx * sin + fy * cos });
+    const head = [point(ARROW_SIZE, 0), point(-ARROW_SIZE * 0.7, -ARROW_SIZE * 0.75), point(-ARROW_SIZE * 0.35, 0), point(-ARROW_SIZE * 0.7, ARROW_SIZE * 0.75)];
+    g.fillStyle(GOLD, 0.95 * alpha);
+    g.fillPoints(head as Phaser.Math.Vector2[], true);
+    g.lineStyle(1.5, 0x5a3a10, 0.9 * alpha);
+    g.strokePoints(head as Phaser.Math.Vector2[], true);
+}
+
+>>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
 export function drawArc(
     g: Phaser.GameObjects.Graphics,
     cells: Array<[number, number]>,

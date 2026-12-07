@@ -17,5 +17,11 @@ export const GOLD_HEX = '#e3b23c';
 export const WHITE_HEX = '#ffffff';
 export const MUTED_HEX = '#c8c8c8';
 
+<<<<<<< HEAD
 export const FONT = '"Segoe UI", Arial, sans-serif';
 export const DISPLAY = '"Russo One", "Segoe UI", Arial, sans-serif';
+=======
+/** Neucha (SIL Open Font License), a hand-drawn face with Cyrillic, for every caption. */
+export const FONT = '"Neucha", "Segoe UI", Arial, sans-serif';
+export const DISPLAY = FONT;
+>>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
