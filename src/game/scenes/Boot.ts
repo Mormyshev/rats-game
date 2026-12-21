@@ -1,7 +1,4 @@
 import * as Phaser from 'phaser';
-<<<<<<< HEAD
-import { loadLevelOverrides } from '../levels';
-=======
 import { loadArt } from '../assets';
 import { loadLevelOverrides } from '../levels';
 import { buildWeights as buildMapWind } from '../map-wind';
@@ -11,25 +8,12 @@ import { loadStars } from '../progress';
 import { hideLoading, showLoading } from '../../loading';
 import { loadSounds } from '../sfx';
 import { MAP, MAP_BASE, WIND } from './ZoneSelect';
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
 
 export class Boot extends Phaser.Scene {
     constructor() {
         super('Boot');
     }
 
-<<<<<<< HEAD
-    create() {
-        this.cameras.main.setBackgroundColor('#000000');
-        let started = false;
-        const go = () => {
-            if (started) return;
-            started = true;
-            this.scene.start('MainMenu');
-        };
-        const fonts = document.fonts?.load
-            ? document.fonts.load('64px "Russo One"').catch(() => undefined)
-=======
     preload() {
         // The page's loading card fills with the art: from where the platform start left it to 90%.
         this.load.on('progress', (share: number) => showLoading(0.12 + share * 0.78));
@@ -63,7 +47,6 @@ export class Boot extends Phaser.Scene {
         const fonts = document.fonts?.load
             ? // The sample text matters: without Cyrillic in it only the Latin half of the font is fetched.
             document.fonts.load('64px "Neucha"', 'Хвостатый маршрут: выведи всех крыс').catch(() => undefined)
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
             : Promise.resolve();
         const fontLimit = new Promise<void>((resolve) => {
             this.time.delayedCall(900, () => resolve());

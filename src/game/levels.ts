@@ -1,12 +1,3 @@
-<<<<<<< HEAD
-import { board, cage, kit, mass, pit, put, span, type Kit } from './board';
-import { COLS, ROWS } from './theme';
-import { yardLate } from './yard-late';
-import { zone2Stages } from './zone2';
-
-const TILES = new Set(['.', '#', 'H', 'h', 'G', 'g', 'X', 'Z', 'W', 'w', '>', '<', '^', 'v', 'F']);
-const TOOL_KEYS = ['block', 'spring', 'ladder', 'ramp', 'fan', 'gate'] as const;
-=======
 import { kit, type Kit } from './board';
 import { TRAP_MARKS, type TrapConfig } from './traps';
 import { COLS, ROWS } from './theme';
@@ -16,7 +7,6 @@ import { autoTraps } from './workshop';
 
 const TILES = new Set(['.', '#', 'H', 'h', 'G', 'g', 'X', 'Z', 'W', 'w', '>', '<', '^', 'v', 'F', ...TRAP_MARKS]);
 const TOOL_KEYS = ['block', 'spring', 'ladder', 'ramp', 'fan', 'gate', 'hay', 'plank', 'catapult', 'lantern', 'umbrella', 'hourglass', 'cheese'] as const;
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
 
 export interface LevelPatch {
     name: string;
@@ -71,11 +61,8 @@ export function applyLevelPatch(id: number, raw: unknown): boolean {
     level.quota = patch.quota;
     level.kit = patch.kit;
     level.rows = patch.rows.map((row) => row);
-<<<<<<< HEAD
-=======
     // Trap letters drawn in the editor get their standard settings; the level's own stay.
     level.traps = autoTraps(level.rows, level.traps);
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
     return true;
 }
 
@@ -128,166 +115,6 @@ export interface LevelDef {
     spawnEvery: number;
     guide: Array<[number, number]>;
     rows: string[];
-<<<<<<< HEAD
-}
-
-const WIN = 'Все крысы заперты в клетке';
-
-interface Draft {
-    name: string;
-    card: string;
-    hint: string;
-    quota: number;
-    kit: Kit;
-    spawnEvery?: number;
-    rows: string[];
-}
-
-function level1(): string[] {
-    const rows = board();
-    put(rows, 6, 0, '#');
-    put(rows, 6, 1, 'H');
-    put(rows, 7, 0, '#');
-    put(rows, 7, 1, '#');
-    put(rows, 7, 2, '#');
-    put(rows, 7, 3, '#');
-    for (let row = 8; row < ROWS; row++) span(rows, row, 0, 21, '#');
-    put(rows, 8, 8, '.');
-    put(rows, 8, 9, '.');
-    put(rows, 9, 8, 'X');
-    put(rows, 9, 9, 'X');
-    put(rows, 6, 6, 'X');
-    put(rows, 6, 8, '#');
-    cage(rows, 7, 12, 1);
-    put(rows, 7, 15, '#');
-    put(rows, 7, 21, '#');
-    return rows;
-}
-
-function level2(): string[] {
-    const rows = board();
-    put(rows, 9, 4, '#');
-    put(rows, 9, 5, 'H');
-    span(rows, 10, 4, 6, '#');
-    span(rows, 6, 7, 12, '.');
-    span(rows, 7, 7, 12, '#');
-    span(rows, 5, 7, 12, '#');
-    cage(rows, 6, 10, 1);
-    put(rows, 6, 13, '#');
-    span(rows, 9, 7, 11, '.');
-    put(rows, 9, 8, 'Z');
-    span(rows, 10, 7, 8, 'X');
-    span(rows, 11, 6, 12, '#');
-    put(rows, 8, 7, '#');
-    put(rows, 8, 11, '#');
-    put(rows, 9, 12, '#');
-    return rows;
-}
-
-function level3(): string[] {
-    const rows = board();
-    put(rows, 7, 0, '#');
-    put(rows, 7, 1, 'H');
-    mass(rows, 0, 9, 8);
-    mass(rows, 10, 21, 7);
-    span(rows, 6, 5, 8, 'X');
-    pit(rows, [12], 7);
-    put(rows, 7, 12, '#');
-    span(rows, 2, 13, 14, 'W');
-    span(rows, 3, 13, 14, 'W');
-    span(rows, 4, 13, 14, 'w');
-    span(rows, 5, 13, 14, 'w');
-    span(rows, 6, 13, 14, 'w');
-    cage(rows, 6, 15, 1);
-    put(rows, 6, 18, '#');
-    put(rows, 6, 19, '#');
-    return rows;
-}
-
-function level4(): string[] {
-    const rows = board();
-    put(rows, 5, 0, '#');
-    put(rows, 5, 1, 'H');
-    mass(rows, 0, 6, 6);
-    mass(rows, 9, 21, 9);
-    pit(rows, [7, 8], 6);
-    pit(rows, [13], 9);
-    put(rows, 9, 13, '#');
-    span(rows, 2, 14, 15, 'W');
-    span(rows, 3, 14, 15, 'W');
-    for (let row = 4; row <= 8; row++) span(rows, row, 14, 15, 'w');
-    cage(rows, 8, 16, 1);
-    put(rows, 8, 19, '#');
-    put(rows, 8, 20, '#');
-    return rows;
-}
-
-const drafts: Draft[] = [
-    {
-        name: 'Дыра',
-        card: 'Не закрывай вход вниз',
-        hint: 'Дыра может вести вниз. Блок — это пол',
-        quota: 4,
-        kit: kit({ block: 2 }),
-        rows: level1(),
-    },
-    {
-        name: 'Пасть',
-        card: 'Мост над зубами',
-        hint: 'Прямо пила поднимается. Лестница — на мост',
-        quota: 4,
-        kit: kit({ ladder: 4 }),
-        rows: level2(),
-    },
-    {
-        name: 'Карниз',
-        card: 'Стена над полкой',
-        hint: 'Ранняя ступень — на шипы. Плита держит стену',
-        quota: 4,
-        kit: kit({ ramp: 1, block: 1 }),
-        rows: level3(),
-    },
-    {
-        name: 'Колодец',
-        card: 'Стена над колодцем',
-        hint: 'Толчок через колодец. Плита держит стену',
-        quota: 4,
-        kit: kit({ fan: 1, block: 1 }),
-        rows: level4(),
-    },
-    ...yardLate,
-];
-
-export interface ZoneInfo {
-    id: number;
-    name: string;
-    blurb: string;
-}
-
-function pack(zone: number, list: Draft[]): LevelDef[] {
-    return list.map((draft, index) => ({
-        id: (zone - 1) * 20 + index + 1,
-        zone,
-        no: index + 1,
-        name: draft.name,
-        card: draft.card,
-        hint: draft.hint,
-        win: WIN,
-        quota: draft.quota,
-        kit: draft.kit,
-        spawnEvery: draft.spawnEvery ?? 880,
-        guide: [],
-        rows: draft.rows,
-    }));
-}
-
-export const ZONES: ZoneInfo[] = [
-    { id: 1, name: 'Двор', blurb: 'двадцать ловушек · кликни номер' },
-    { id: 2, name: 'Подвал', blurb: 'три сборки на уровень · живая одна' },
-];
-
-export const LEVELS: LevelDef[] = [...pack(1, drafts), ...pack(2, zone2Stages())];
-=======
     /** Hidden traps and machines that need more than a cell mark (traps.ts). */
     traps?: TrapConfig;
     /** A lesson: its build is shown as ghosts from the start, at no cost. */
@@ -357,7 +184,6 @@ export function starValue(id: number): number {
     const level = LEVELS.find((item) => item.id === id);
     return level ? STAR_CHEESE[level.zone] ?? 10 : 10;
 }
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
 
 export function levelsIn(zone: number): LevelDef[] {
     return LEVELS.filter((level) => level.zone === zone);

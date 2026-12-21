@@ -1,10 +1,4 @@
 import * as Phaser from 'phaser';
-<<<<<<< HEAD
-import { drawArc, drawLevelStructure, drawPiece, drawRat, drawSaw, drawShaft, drawSlab, drawSlide, drawSlideMark, drawSocket, drawStars, goalBounds, SKY } from '../art';
-import { EventBus } from '../EventBus';
-import { getLevel, LEVELS } from '../levels';
-import { draftFromLevel, saveCurrent } from '../workshop';
-=======
 import { drawGlowPath, drawSlideMark, drawStar, goalCages } from '../art';
 import { addBackground, addFrame, ATLAS, lookBackground, LOOKS, useLook } from '../assets';
 import { addPieceIcon, animRef, BoardView, CAGE_ENTRY_MS, rampSurface, springStandHeight } from '../board-view';
@@ -15,7 +9,6 @@ import { getLevel, nextLevel, starCheese, starValue, ZONES } from '../levels';
 import { draftFromLevel, saveCurrent } from '../workshop';
 import { saveStars, starsFor, type StarMap } from '../progress';
 import { findSolution, type SolutionStep } from '../solutions';
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
 import {
     canPlace,
     createWorld,
@@ -24,19 +17,6 @@ import {
     makeItem,
     previewCells,
     ratProgress,
-<<<<<<< HEAD
-    slabCovers,
-    slabSlide,
-    slideCovers,
-    slideTravel,
-    startRun,
-    tick,
-    TOOLS,
-    Tool,
-    World,
-} from '../logic';
-import { chime, tone } from '../sfx';
-=======
     slideCovers,
     startRun,
     tick,
@@ -72,7 +52,6 @@ import { lookTile, type TrapEvent, type TrapEventKind } from '../traps';
 import type { LevelDef } from '../levels';
 import { play, playMusic, playPiece, playSaved, playStep, playWin, toggleMuted, type Sfx } from '../sfx';
 import { openSoundPanel } from '../sound-panel';
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
 import {
     COLS,
     DISPLAY,
@@ -80,10 +59,7 @@ import {
     GOLD,
     GOLD_HEX,
     H,
-<<<<<<< HEAD
-=======
     MUTED_HEX,
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
     ORIGIN_X,
     ORIGIN_Y,
     ROWS,
@@ -93,8 +69,6 @@ import {
     WHITE_HEX,
 } from '../theme';
 import { createButton, onKey } from '../widgets';
-<<<<<<< HEAD
-=======
 import { worldPoint } from '../view-scale';
 import { betweenLevels, gameplay } from '../yandex';
 
@@ -236,7 +210,6 @@ interface Earned {
     /** Cheese this win brought (stars, traps, the chef's hat, achievements). */
     cheese: number;
 }
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
 
 interface Spark {
     x: number;
@@ -250,19 +223,12 @@ interface Spark {
 export class Game extends Phaser.Scene {
     private levelId = 1;
     private world!: World;
-<<<<<<< HEAD
-    private bg!: Phaser.GameObjects.Graphics;
-    private levelGfx!: Phaser.GameObjects.Graphics;
-    private fx!: Phaser.GameObjects.Graphics;
-    private toolGfx!: Phaser.GameObjects.Graphics;
-=======
     private view!: BoardView;
     private fx!: Phaser.GameObjects.Graphics;
     /** The pieces' little bits of life: wobbles, swings and bits of dust, straw, crumbs and feathers. */
     private juice!: PieceJuice;
     private slots = new Map<Tool, { normal: Phaser.GameObjects.NineSlice; active: Phaser.GameObjects.NineSlice; icon: Phaser.GameObjects.Image[] }>();
     private actions = new Map<string, { normal: Phaser.GameObjects.NineSlice; hover: Phaser.GameObjects.NineSlice; primary?: Phaser.GameObjects.NineSlice }>();
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
     private hint!: Phaser.GameObjects.Text;
     private counter!: Phaser.GameObjects.Text;
     private counts = new Map<Tool, Phaser.GameObjects.Text>();
@@ -270,12 +236,9 @@ export class Game extends Phaser.Scene {
     private startLabel!: Phaser.GameObjects.Text;
     private resetLabel!: Phaser.GameObjects.Text;
     private tool: Tool = 'block';
-<<<<<<< HEAD
-=======
     /** The guided first lesson (a test, opened from the map's «Обучение»), and where the tool slots are. */
     private coach: Coach | null = null;
     private slotRects: Rect[] = [];
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
     private hover: { c: number; r: number } | null = null;
     private uiHover: string | null = null;
     private frozen = false;
@@ -283,10 +246,6 @@ export class Game extends Phaser.Scene {
     private overlayShown = false;
     private sparks: Spark[] = [];
     private elapsed = 0;
-<<<<<<< HEAD
-    private leaving = false;
-    private editorTest = false;
-=======
     /** Frame time not yet stepped into the world. */
     private simAcc = 0;
     private leaving = false;
@@ -354,7 +313,6 @@ export class Game extends Phaser.Scene {
     /** The atlas has a picture for the worn hat. */
     private paintedHats = true;
     private hat: ReturnType<typeof equippedHat> = null;
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
 
     constructor() {
         super('Game');
@@ -365,13 +323,9 @@ export class Game extends Phaser.Scene {
         this.levelId = (this.registry.get('levelId') as number | undefined) ?? 1;
         const drafted = this.editorTest ? this.registry.get('editorDraft') as ReturnType<typeof getLevel> | undefined : undefined;
         const level = drafted ?? getLevel(this.levelId);
-<<<<<<< HEAD
-        this.world = createWorld(level);
-=======
         this.source = level;
         this.world = createWorld(level);
         this.newTraps = new Set();
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
         this.toolOrder = TOOLS.filter((tool) => level.kit[tool] > 0);
         this.tool = this.toolOrder[0] ?? 'block';
         this.hover = null;
@@ -381,9 +335,6 @@ export class Game extends Phaser.Scene {
         this.overlayShown = false;
         this.sparks = [];
         this.elapsed = 0;
-<<<<<<< HEAD
-        this.leaving = false;
-=======
         this.simAcc = 0;
         this.leaving = false;
         this.press = null;
@@ -416,20 +367,12 @@ export class Game extends Phaser.Scene {
         // A lesson shows its whole build from the start, and that costs nothing.
         if (level.tutorial) this.hintsShown = this.hintPlan()?.length ?? 0;
         if (this.hintsShown > 0) this.hintPlan();
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
         this.counts.clear();
 
         this.cameras.main.setBackgroundColor('#000000');
         this.cameras.main.fadeIn(220, 0, 0, 0);
         this.input.mouse?.disableContextMenu();
 
-<<<<<<< HEAD
-        this.bg = this.add.graphics().setDepth(0);
-        this.levelGfx = this.add.graphics().setDepth(1);
-        drawLevelStructure(this.levelGfx, level, ORIGIN_X, ORIGIN_Y);
-        this.fx = this.add.graphics().setDepth(2);
-        this.toolGfx = this.add.graphics().setDepth(6);
-=======
         const look = ZONES.find((zone) => zone.id === level.zone)?.look ?? 'yard';
         useLook(LOOKS[look]);
         playMusic(look === 'cellar' ? 'cellar' : look === 'pantry' ? 'trials' : 'yard');
@@ -455,7 +398,6 @@ export class Game extends Phaser.Scene {
         this.slots.clear();
         this.actions.clear();
         addFrame(this, 'card', W / 2, 688, W - 8, 62).setDepth(5);
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
 
         this.registry.set('zoneId', level.zone);
         const name = this.add.text(W / 2, 32, `${level.no}.  ${level.name.toUpperCase()}`, {
@@ -465,18 +407,6 @@ export class Game extends Phaser.Scene {
         }).setOrigin(0.5).setDepth(8);
         name.setResolution(2);
         name.setLetterSpacing(2);
-<<<<<<< HEAD
-
-        this.counter = this.add.text(1040, 32, '', {
-            fontFamily: FONT,
-            fontSize: '20px',
-            color: WHITE_HEX,
-            fontStyle: 'bold',
-        }).setOrigin(0.5).setDepth(8);
-        this.counter.setResolution(2);
-
-        const toolsRight = 24 + this.toolOrder.length * 112;
-=======
         name.setFontSize(28).setShadow(0, 2, '#000000', 4, false, true);
         // The name sits between the sound button and the rat counter: a long one gets a smaller
         // font, and moves off the centre rather than under a button.
@@ -507,7 +437,6 @@ export class Game extends Phaser.Scene {
         const pitch = Math.min(TOOL_PITCH, Math.floor(TOOLS_ROOM / Math.max(1, this.toolOrder.length)));
         const slotW = pitch - 8;
         const toolsRight = 24 + this.toolOrder.length * pitch;
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
         const hintWidth = Math.max(200, 960 - toolsRight - 16);
         this.hint = this.add.text((toolsRight + 960) / 2, 688, level.hint, {
             fontFamily: FONT,
@@ -517,19 +446,6 @@ export class Game extends Phaser.Scene {
             wordWrap: { width: hintWidth },
         }).setOrigin(0.5).setDepth(8);
         this.hint.setResolution(2);
-<<<<<<< HEAD
-
-        const keys = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX'] as const;
-        this.toolOrder.forEach((tool, index) => {
-            const x = 78 + index * 112;
-            this.counts.set(tool, this.toolText(x + 28, 688));
-            this.bindTool(tool, x, 688);
-            onKey(this, keys[index], () => { this.tool = tool; });
-        });
-        this.resetLabel = this.toolText(1040, 688);
-        this.resetLabel.setText('Заново');
-        this.startLabel = this.toolText(1184, 688);
-=======
         this.fitHint(level.hint, true);
 
         const keys = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'] as const;
@@ -557,38 +473,10 @@ export class Game extends Phaser.Scene {
         this.resetLabel = this.toolText(1040, 687);
         this.resetLabel.setText('Заново');
         this.startLabel = this.toolText(1184, 687);
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
         this.startLabel.setText('Пуск');
 
         createButton(this, 110, 32, 170, 40, this.editorTest ? '← конструктор' : '← уровни', () => this.leave(), { fontSize: 16, depth: 8 });
         if (!this.editorTest) {
-<<<<<<< HEAD
-            createButton(this, 292, 32, 150, 40, 'Править', () => this.editLevel(), { fontSize: 16, depth: 8 });
-        }
-
-        this.bindAction('reset', 1040, 688, 130, 48, () => this.scene.restart());
-        this.bindAction('start', 1184, 688, 130, 48, () => this.begin());
-
-        this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
-            this.hover = this.cellAt(pointer.x, pointer.y);
-        });
-        this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-            if (this.frozen || this.overlayShown) return;
-            const cell = this.cellAt(pointer.x, pointer.y);
-            if (!cell) return;
-            const result = handleCell(this.world, cell.c, cell.r, this.tool, pointer.button === 2 ? 'right' : 'left');
-            if (result === 'placed' || result === 'flipped') tone(result === 'flipped' ? 520 : 680, 0.05);
-            if (result === 'removed') tone(280, 0.05);
-        });
-
-        onKey(this, 'ESC', () => this.leave());
-        onKey(this, 'R', () => this.scene.restart());
-        onKey(this, 'SPACE', () => this.begin());
-
-        EventBus.emit('current-scene-ready', this);
-    }
-
-=======
             if (canEdit()) createButton(this, 292, 32, 150, 40, 'Править', () => this.editLevel(), { fontSize: 16, depth: 8 });
             createButton(this, 1196, 32, 148, 40, 'Подсказка', () => this.showHint(), { fontSize: 16, depth: 8, sound: null });
             // Hints come with the cap: without it the button wears a padlock.
@@ -885,7 +773,6 @@ export class Game extends Phaser.Scene {
         this.useCell(cell.c, cell.r, 'right');
     }
 
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
     private toolText(x: number, y: number) {
         const text = this.add.text(x, y, '', {
             fontFamily: FONT,
@@ -897,13 +784,6 @@ export class Game extends Phaser.Scene {
         return text;
     }
 
-<<<<<<< HEAD
-    private bindTool(id: Tool, x: number, y: number) {
-        const zone = this.add.zone(x, y, 104, 50).setInteractive({ useHandCursor: true }).setDepth(9);
-        zone.on('pointerover', () => { this.uiHover = id; });
-        zone.on('pointerout', () => { if (this.uiHover === id) this.uiHover = null; });
-        zone.on('pointerup', () => { this.tool = id; });
-=======
     private bindTool(id: Tool, x: number, y: number, w: number) {
         const zone = this.add.zone(x, y, w, 50).setInteractive({ useHandCursor: true }).setDepth(9);
         zone.on('pointerover', () => { this.uiHover = id; });
@@ -912,7 +792,6 @@ export class Game extends Phaser.Scene {
             if (this.tool !== id) play('tick');
             this.tool = id;
         });
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
     }
 
     private bindAction(id: string, x: number, y: number, w: number, h: number, fn: () => void) {
@@ -925,9 +804,6 @@ export class Game extends Phaser.Scene {
     private begin() {
         if (this.world.running || this.frozen) return;
         startRun(this.world);
-<<<<<<< HEAD
-        tone(480, 0.08);
-=======
         play('start');
     }
 
@@ -1164,7 +1040,6 @@ export class Game extends Phaser.Scene {
 
     private say(text: string) {
         this.notice = { text, until: this.elapsed + NOTICE_MS };
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
     }
 
     private leave() {
@@ -1175,26 +1050,19 @@ export class Game extends Phaser.Scene {
 
     private editLevel() {
         if (this.leaving || this.editorTest) return;
-<<<<<<< HEAD
-        const draft = draftFromLevel(this.world.level);
-=======
         const draft = draftFromLevel(this.source);
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
         saveCurrent(draft);
         this.registry.set('workshopDraft', draft);
         this.leaving = true;
         this.scene.start('Editor');
     }
 
-<<<<<<< HEAD
-=======
     /** The board cell under a pointer, in world coordinates (the canvas may be zoomed). */
     private pointerCell(pointer: Phaser.Input.Pointer): { c: number; r: number } | null {
         const p = worldPoint(this, pointer);
         return this.cellAt(p.x, p.y);
     }
 
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
     private cellAt(x: number, y: number): { c: number; r: number } | null {
         const c = Math.floor((x - ORIGIN_X) / TILE);
         const r = Math.floor((y - ORIGIN_Y) / TILE);
@@ -1203,32 +1071,6 @@ export class Game extends Phaser.Scene {
     }
 
     update(_time: number, delta: number) {
-<<<<<<< HEAD
-        const step = Math.min(delta, 40);
-        const before = this.world.saved;
-        tick(this.world, step);
-        this.elapsed += delta;
-
-        if (this.world.saved > before) {
-            this.burst();
-            if (!this.world.finished) tone(740, 0.06);
-        }
-
-        if (this.world.finished && !this.frozen) {
-            this.frozen = true;
-            this.freezeT = 0;
-            if (!this.editorTest) this.markCleared();
-            if (this.world.finished === 'win') chime([523, 659, 784, 1046]);
-            else tone(120, 0.28, 'sawtooth', 0.04);
-        }
-        if (this.frozen && !this.overlayShown) {
-            this.freezeT += delta;
-            if (this.freezeT > 620) this.openOverlay();
-        }
-
-        this.drawSky();
-        this.drawWorld();
-=======
         this.coach?.update(delta);
         // Fixed steps, the same as the level checker's, however fast the screen draws; a long stall
         // (a hidden tab) is not caught up all at once.
@@ -1280,65 +1122,10 @@ export class Game extends Phaser.Scene {
 
         this.drawWorld();
         this.drawEffects();
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
         this.drawToolbar();
         this.drawHud();
     }
 
-<<<<<<< HEAD
-    private drawSky() {
-        this.bg.clear();
-        drawStars(this.bg, SKY, this.elapsed / 1000);
-    }
-
-    private drawWorld() {
-        const g = this.fx;
-        const level = this.world.level;
-        g.clear();
-
-        for (const slab of this.world.slabs) {
-            drawShaft(g, ORIGIN_X, ORIGIN_Y, slab.c0, slab.c1, slab.home, slab.seal);
-            drawSlab(g, ORIGIN_X, ORIGIN_Y, slab.c0, slab.c1, slab.top, slab.h, slabSlide(this.world, slab, this.elapsed));
-            const propR = slab.seal - 1;
-            if (propR >= 0 && !this.world.items[propR][slab.c0] && !slabCovers(slab, slab.c0, propR)) {
-                drawSocket(g, ORIGIN_X, ORIGIN_Y, slab.c0, propR);
-            }
-        }
-
-        for (const saw of this.world.saws) {
-            drawSaw(g, ORIGIN_X, ORIGIN_Y, saw.c, saw.r, saw.rise, this.elapsed);
-        }
-
-        for (const slide of this.world.slides) {
-            const travel = slideTravel(slide);
-            for (const home of slide.homes) {
-                if (!slideCovers(slide, home.c, home.r)) {
-                    drawSlideMark(g, ORIGIN_X, ORIGIN_Y, home.c, home.r, slide.dc, slide.dr);
-                }
-            }
-            for (const cell of slide.cells) {
-                drawSlide(
-                    g,
-                    ORIGIN_X,
-                    ORIGIN_Y,
-                    cell.c + slide.dc * travel,
-                    cell.r + slide.dr * travel,
-                    travel > 0 ? slide.dc : 0,
-                    travel > 0 ? slide.dr : 0,
-                    slide.kind === 'flee',
-                );
-            }
-        }
-
-        if (!this.world.running) {
-            for (const [c, r] of level.guide) {
-                if (this.world.items[r][c]) continue;
-                const alpha = 0.4 + 0.35 * (0.5 + 0.5 * Math.sin(this.elapsed / 180));
-                drawPiece(g, 'block', ORIGIN_X + c * TILE, ORIGIN_Y + r * TILE, TILE, 1, alpha);
-            }
-        }
-
-=======
     private drawWorld() {
         const g = this.fx;
         const level = this.world.level;
@@ -1411,19 +1198,10 @@ export class Game extends Phaser.Scene {
 
         for (const key of riders.keys()) this.lastRidden.set(key, this.world.time);
 
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
         for (let r = 0; r < ROWS; r++) {
             for (let c = 0; c < COLS; c++) {
                 const item = this.world.items[r][c];
                 if (!item) continue;
-<<<<<<< HEAD
-                const x = ORIGIN_X + c * TILE;
-                const y = ORIGIN_Y + r * TILE;
-                const dir = itemDir(item);
-                drawPiece(g, item.kind, x, y, TILE, dir, 1);
-                const preview = previewCells(this.world, c, r, item);
-                if (preview.length > 0) drawArc(g, preview, ORIGIN_X, ORIGIN_Y, 0.9);
-=======
                 // Inside a mirror a piece is drawn the way it was set, though it acts the other way.
                 const shown = this.world.traps?.mirror?.looks.get(`${c},${r}`) ?? itemDir(item);
                 if (item.kind === 'plank' && this.propsLoose(c, r)) view.drawProp(c, r, 1);
@@ -1433,54 +1211,22 @@ export class Game extends Phaser.Scene {
                 const ridden = this.lastRidden.get(key);
                 const back = riders.has(key) || ridden === undefined ? 1 : Math.min(1, (this.world.time - ridden) / LIGHTS_BACK_MS);
                 this.drawPreview(item, c, r, 0.9 * back, false, riders.get(key));
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
             }
         }
 
         if (this.hover && !this.frozen && !this.world.items[this.hover.r][this.hover.c]) {
             const { c, r } = this.hover;
             if (canPlace(this.world, c, r) && this.world.left[this.tool] > 0) {
-<<<<<<< HEAD
-                const x = ORIGIN_X + c * TILE;
-                const y = ORIGIN_Y + r * TILE;
-                const ghost = makeItem(this.tool, 1);
-                const dir = itemDir(ghost);
-                drawPiece(g, ghost.kind, x, y, TILE, dir, 0.4);
-                drawArc(g, previewCells(this.world, c, r, ghost), ORIGIN_X, ORIGIN_Y, 0.55);
-=======
                 const ghost = makeItem(this.tool, 1);
                 if (ghost.kind === 'plank' && this.propsLoose(c, r)) view.drawProp(c, r, 0.45);
                 else view.drawPiece(ghost.kind, itemDir(ghost), c, r, 0.45, this.elapsed, false);
                 this.drawPreview(ghost, c, r, 0.55, true);
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
             } else if (!canPlace(this.world, c, r)) {
                 g.lineStyle(1, WHITE, 0.25);
                 g.strokeRect(ORIGIN_X + c * TILE + 2, ORIGIN_Y + r * TILE + 2, TILE - 4, TILE - 4);
             }
         }
 
-<<<<<<< HEAD
-        for (const rat of this.world.rats) {
-            const progress = ratProgress(rat);
-            const x = ORIGIN_X + progress.c * TILE + TILE / 2;
-            let y = ORIGIN_Y + progress.r * TILE + TILE * 0.62 - progress.lift * 16;
-            let alpha = 1;
-            let scale = 1;
-            if (rat.saved) {
-                const k = Math.min(1, rat.exit / 260);
-                alpha = 1 - k;
-                scale = 1 - k * 0.75;
-                y -= k * 8;
-            } else if (rat.died) {
-                const k = Math.min(1, rat.exit / 420);
-                alpha = 1 - k;
-                y += k * 14;
-            }
-            if (alpha <= 0) continue;
-            const phase = rat.moving ? rat.t * Math.PI * 2 + rat.id : this.elapsed / 180 + rat.id;
-            drawRat(g, x, y, rat.dir, phase, scale, alpha);
-        }
-=======
         this.juice.draw(this.world, this.elapsed);
 
         // Painted hats go on every rat drawn above, in any pose; the code-drawn ones are the fallback.
@@ -1493,7 +1239,6 @@ export class Game extends Phaser.Scene {
                 .map((step) => [step.c, step.r] as [number, number]);
         }
         this.trapView?.updateOver();
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
 
         for (const spark of this.sparks) {
             spark.life -= this.game.loop.delta;
@@ -1505,48 +1250,6 @@ export class Game extends Phaser.Scene {
             g.lineBetween(spark.x, spark.y, spark.x - spark.vx * 0.02, spark.y - spark.vy * 0.02);
         }
         this.sparks = this.sparks.filter((spark) => spark.life > 0);
-<<<<<<< HEAD
-    }
-
-    private drawToolbar() {
-        const g = this.toolGfx;
-        g.clear();
-        this.toolOrder.forEach((tool, index) => {
-            this.paintTool(g, tool, 78 + index * 112, 688, this.world.left[tool]);
-        });
-        this.paintAction(g, 'reset', 1040, 688, 130, 'Заново');
-        this.paintAction(g, 'start', 1184, 688, 130, this.world.running ? 'Идут' : 'Пуск');
-    }
-
-    private paintTool(g: Phaser.GameObjects.Graphics, id: Tool, x: number, y: number, count: number) {
-        const w = 104;
-        const h = 50;
-        const hot = this.tool === id || this.uiHover === id;
-        const dim = count <= 0 && this.tool !== id;
-        g.lineStyle(2, hot ? GOLD : WHITE, dim ? 0.35 : 1);
-        g.strokeRoundedRect(x - w / 2, y - h / 2, w, h, 4);
-        if (this.tool === id) {
-            g.fillStyle(GOLD, 0.12);
-            g.fillRoundedRect(x - w / 2, y - h / 2, w, h, 4);
-        }
-        drawPiece(g, id, x - 48, y - 18, 36, 1, dim ? 0.35 : 1);
-    }
-
-    private paintAction(g: Phaser.GameObjects.Graphics, id: string, x: number, y: number, w: number, label: string) {
-        const h = 48;
-        const hot = this.uiHover === id;
-        const pulse = id === 'start' && !this.world.running;
-        const alpha = pulse ? 0.65 + 0.35 * (0.5 + 0.5 * Math.sin(this.elapsed / 160)) : 1;
-        g.lineStyle(2, hot || pulse ? GOLD : WHITE, this.world.running && id === 'start' ? 0.4 : alpha);
-        g.strokeRoundedRect(x - w / 2, y - h / 2, w, h, 4);
-        if (id === 'start') this.startLabel.setText(label).setColor(hot || pulse ? GOLD_HEX : WHITE_HEX);
-        if (id === 'reset') this.resetLabel.setColor(hot ? GOLD_HEX : WHITE_HEX);
-    }
-
-    private drawHud() {
-        const level = this.world.level;
-        this.counter.setText(`Крысы  ${this.world.saved} / ${level.quota}`);
-=======
 
         // Dust kicked up at take-off and landing: soft puffs that spread and fade.
         for (const puff of this.dust) {
@@ -1796,7 +1499,6 @@ export class Game extends Phaser.Scene {
     private drawHud() {
         const level = this.world.level;
         this.counter.setText(`${this.world.saved} / ${level.quota}`);
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
         for (const tool of this.toolOrder) {
             const label = this.counts.get(tool);
             if (!label) continue;
@@ -1808,14 +1510,6 @@ export class Game extends Phaser.Scene {
             && this.world.time > 16000
             && this.world.saved === 0
             && this.world.spawned >= 2;
-<<<<<<< HEAD
-        this.hint.setText(stuck ? 'Не выходит — поправь ловушку или нажми «Заново»' : level.hint);
-        this.hint.setColor(stuck ? GOLD_HEX : WHITE_HEX);
-    }
-
-    private burst() {
-        const goal = goalBounds(this.world.level);
-=======
         const notice = this.notice && this.elapsed < this.notice.until ? this.notice.text : null;
         const text = notice ?? (stuck ? 'Не выходит — поправь маршрут или нажми «Заново»' : level.hint);
         this.fitHint(text);
@@ -1836,7 +1530,6 @@ export class Game extends Phaser.Scene {
     private burst(c: number, r: number) {
         const cages = goalCages(this.world.level);
         const goal = cages.find((item) => c >= item.c0 && c <= item.c1 && r >= item.r0 && r <= item.r1) ?? cages[0];
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
         if (!goal) return;
         const x = ORIGIN_X + ((goal.c0 + goal.c1 + 1) / 2) * TILE;
         const y = ORIGIN_Y + goal.r0 * TILE + TILE * 0.4;
@@ -1854,12 +1547,6 @@ export class Game extends Phaser.Scene {
         }
     }
 
-<<<<<<< HEAD
-    private markCleared() {
-        if (this.world.finished !== 'win') return;
-        const prev = (this.registry.get('cleared') as number[] | undefined) ?? [];
-        if (!prev.includes(this.levelId)) this.registry.set('cleared', [...prev, this.levelId]);
-=======
     /** A loss costs the «с первой попытки» star; a win stores the best stars and starts a fresh try. */
     private recordResult() {
         const attempt = this.levelTry();
@@ -1898,7 +1585,6 @@ export class Game extends Phaser.Scene {
         this.earned.cheese = cheese(starCheese(all)) - walletBefore;
         const tries = (this.registry.get('levelTries') as Record<number, LevelTry> | undefined) ?? {};
         delete tries[this.levelId];
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
     }
 
     private openOverlay() {
@@ -1908,17 +1594,6 @@ export class Game extends Phaser.Scene {
         const depth = 30;
         this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.72).setDepth(depth);
 
-<<<<<<< HEAD
-        const panel = this.add.graphics().setDepth(depth + 1);
-        panel.fillStyle(0x000000, 1);
-        panel.fillRoundedRect(W / 2 - 310, H / 2 - 140, 620, 280, 6);
-        panel.lineStyle(2, GOLD, 1);
-        panel.strokeRoundedRect(W / 2 - 310, H / 2 - 140, 620, 280, 6);
-        panel.lineStyle(1.5, GOLD, 0.8);
-        panel.lineBetween(W / 2 - 70, H / 2 - 28, W / 2 + 70, H / 2 - 28);
-
-        const title = this.add.text(W / 2, H / 2 - 62, win ? 'ЛОВУШКА СРАБОТАЛА' : 'КРЫСА СОРВАЛАСЬ', {
-=======
         // The panel's ornaments sit mid-edge, so it is scaled whole rather than stretched.
         const frame = this.add.image(W / 2, H / 2, ATLAS, 'panel').setDepth(depth + 1);
         frame.setScale(PANEL_W / frame.frame.realWidth);
@@ -1927,7 +1602,6 @@ export class Game extends Phaser.Scene {
         panel.lineBetween(W / 2 - 70, H / 2 - 12, W / 2 + 70, H / 2 - 12);
 
         const title = this.add.text(W / 2, H / 2 - 38, win ? 'МАРШРУТ ПРОЙДЕН' : this.world.lostBy === 'loop' ? 'КРЫСЫ ЗАБЛУДИЛИСЬ' : 'КРЫСА СОРВАЛАСЬ', {
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
             fontFamily: DISPLAY,
             fontSize: '32px',
             color: GOLD_HEX,
@@ -1935,15 +1609,11 @@ export class Game extends Phaser.Scene {
         title.setResolution(2);
         title.setLetterSpacing(1);
 
-<<<<<<< HEAD
-        this.add.text(W / 2, H / 2 - 4, win ? this.world.level.win : 'Эта дыра их не держит. Собери ловушку заново', {
-=======
         this.add.text(W / 2, H / 2 + 12, win
             ? this.world.level.win
             : this.world.lostBy === 'loop'
                 ? 'Крысы ходят по кругу и до норы не доберутся. Поправь маршрут'
                 : 'Этот путь крысу не уберёг. Поправь маршрут и попробуй ещё раз', {
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
             fontFamily: FONT,
             fontSize: '18px',
             color: WHITE_HEX,
@@ -1951,9 +1621,6 @@ export class Game extends Phaser.Scene {
             wordWrap: { width: 520 },
         }).setOrigin(0.5).setDepth(depth + 2);
 
-<<<<<<< HEAD
-        const next = this.editorTest ? undefined : LEVELS.find((level) => level.id === this.levelId + 1);
-=======
         if (win && this.earned) {
             const earned = this.earned;
             const painted = this.textures.get(ATLAS).has('fx-star-0');
@@ -1997,33 +1664,11 @@ export class Game extends Phaser.Scene {
         }
 
         const next = this.editorTest ? undefined : this.nextOpenLevel();
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
         const buttons: Array<{ label: string; fn: () => void; fill?: boolean }> = [];
         if (win && next) {
             buttons.push({
                 label: 'Дальше',
                 fill: true,
-<<<<<<< HEAD
-                fn: () => {
-                    this.registry.set('levelId', next.id);
-                    this.registry.set('zoneId', next.zone);
-                    this.scene.start('Game');
-                },
-            });
-        }
-        buttons.push({ label: 'Ещё раз', fn: () => this.scene.restart() });
-        buttons.push({
-            label: this.editorTest ? 'В конструктор' : 'К уровням',
-            fn: () => this.scene.start(this.editorTest ? 'Editor' : 'LevelSelect'),
-        });
-
-        const gap = 16;
-        const bw = 170;
-        const total = buttons.length * bw + (buttons.length - 1) * gap;
-        let x = W / 2 - total / 2 + bw / 2;
-        for (const button of buttons) {
-            createButton(this, x, H / 2 + 78, bw, 48, button.label, button.fn, {
-=======
                 fn: () => betweenLevels(() => {
                     this.registry.set('levelId', next.id);
                     this.registry.set('zoneId', next.zone);
@@ -2044,7 +1689,6 @@ export class Game extends Phaser.Scene {
         let x = W / 2 - total / 2 + bw / 2;
         for (const button of buttons) {
             createButton(this, x, H / 2 + 88, bw, 48, button.label, button.fn, {
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
                 fontSize: 18,
                 depth: depth + 3,
                 fill: button.fill,

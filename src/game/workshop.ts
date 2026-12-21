@@ -1,10 +1,7 @@
 import { board, kit, type Kit } from './board';
 import { LevelDef } from './levels';
 import { TOOLS, type Tool } from './logic';
-<<<<<<< HEAD
-=======
 import type { TrapConfig } from './traps';
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
 import { COLS, ROWS } from './theme';
 
 export interface Brush {
@@ -17,13 +14,8 @@ export const BRUSHES: Brush[] = [
     { ch: '#', label: 'кирпич', help: 'Стена и пол.' },
     { ch: 'H', label: 'нора →', help: 'Отсюда крысы идут вправо.' },
     { ch: 'h', label: 'нора ←', help: 'Отсюда крысы идут влево.' },
-<<<<<<< HEAD
-    { ch: 'G', label: 'клетка →', help: 'Дверь слева. Две клетки подряд.' },
-    { ch: 'g', label: 'клетка ←', help: 'Дверь справа. Две клетки подряд.' },
-=======
     { ch: 'G', label: 'финиш →', help: 'Нора, куда бегут крысы, вход слева. Две клетки подряд.' },
     { ch: 'g', label: 'финиш ←', help: 'Нора, куда бегут крысы, вход справа. Две клетки подряд.' },
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
     { ch: 'X', label: 'шипы', help: 'Крыса умирает, если наступает.' },
     { ch: 'Z', label: 'пила', help: 'Полукруг в полу. Поднимается, когда крыса рядом.' },
     { ch: 'W', label: 'стена', help: 'Висящий прямоугольник. Под ним нужна шахта.' },
@@ -33,8 +25,6 @@ export const BRUSHES: Brush[] = [
     { ch: 'F', label: 'побег', help: 'Заранее уезжает по ходу крысы. Она на него не наступает.' },
 ];
 
-<<<<<<< HEAD
-=======
 /** The second page of brushes: the traps that are a letter on the map. */
 export const TRAP_BRUSHES: Brush[] = [
     { ch: 'C', label: 'ложный пол', help: 'Держит первую крысу, под второй рушится.' },
@@ -85,7 +75,6 @@ export function autoTraps(rows: string[], given: TrapConfig = {}): TrapConfig {
     return { ...auto, ...given };
 }
 
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
 export const SLIDE_LABELS = ['сдвиг', 'сдвиг', 'сдвиг', 'сдвиг'];
 export const SLIDE_HELP = [
     'Если это следующая клетка крысы, кирпич едет ей навстречу.',
@@ -101,8 +90,6 @@ export const TOOL_LABEL: Record<Tool, string> = {
     ramp: 'ступень',
     fan: 'толчок',
     gate: 'стрелка',
-<<<<<<< HEAD
-=======
     hay: 'сено',
     plank: 'доска',
     catapult: 'катапульта',
@@ -110,7 +97,6 @@ export const TOOL_LABEL: Record<Tool, string> = {
     umbrella: 'зонтик',
     hourglass: 'часы',
     cheese: 'сыр',
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
 };
 
 export interface Draft {
@@ -120,11 +106,8 @@ export interface Draft {
     quota: number;
     kit: Kit;
     rows: string[];
-<<<<<<< HEAD
-=======
     /** Trap settings carried over from a campaign level (the letters' standard ones are added on play). */
     traps?: TrapConfig;
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
 }
 
 const LIBRARY_KEY = 'rats.workshop.v1';
@@ -149,10 +132,7 @@ export function cloneDraft(draft: Draft): Draft {
         quota: draft.quota,
         kit: { ...draft.kit },
         rows: draft.rows.map((row) => row),
-<<<<<<< HEAD
-=======
         traps: draft.traps ? { ...draft.traps } : undefined,
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
     };
 }
 
@@ -175,10 +155,7 @@ export function draftFromLevel(level: LevelDef): Draft {
         quota: level.quota,
         kit: { ...level.kit },
         rows: level.rows.map((row) => row),
-<<<<<<< HEAD
-=======
         traps: level.traps ? { ...level.traps } : undefined,
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
     };
 }
 
@@ -190,20 +167,13 @@ export function toLevel(draft: Draft): LevelDef {
         name: draft.name.trim() || 'Без имени',
         card: '',
         hint: draft.hint,
-<<<<<<< HEAD
-        win: 'Все крысы заперты в клетке',
-=======
         win: 'Все крысы добрались до норы',
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
         quota: draft.quota,
         kit: { ...draft.kit },
         spawnEvery: 880,
         guide: [],
         rows: draft.rows.map((row) => row),
-<<<<<<< HEAD
-=======
         traps: autoTraps(draft.rows, draft.traps),
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
     };
 }
 
@@ -231,10 +201,7 @@ export function normalizeDraft(raw: unknown, fallbackId?: string): Draft | null 
         quota: clampCount(source.quota, 1, 8, 4),
         kit: next,
         rows: source.rows.map((row) => row),
-<<<<<<< HEAD
-=======
         traps: source.traps && typeof source.traps === 'object' && !Array.isArray(source.traps) ? { ...source.traps } : undefined,
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
     };
 }
 

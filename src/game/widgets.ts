@@ -1,13 +1,10 @@
 import * as Phaser from 'phaser';
-<<<<<<< HEAD
-=======
 import { addFrame, hasArt } from './assets';
 import { approach, everyFrame } from './motion';
 import { play, type Sfx } from './sfx';
 
 /** Dark brown for captions on the gold button. */
 const INK_HEX = '#2a1a08';
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
 import { DISPLAY, FONT, GOLD, GOLD_HEX, WHITE, WHITE_HEX } from './theme';
 
 export function onKey(scene: Phaser.Scene, key: string, fn: () => void) {
@@ -25,11 +22,8 @@ export function onKey(scene: Phaser.Scene, key: string, fn: () => void) {
 export interface ButtonHandle {
     zone: Phaser.GameObjects.Zone;
     setLabel: (label: string) => void;
-<<<<<<< HEAD
-=======
     /** Removes the button and everything it drew. */
     destroy: () => void;
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
 }
 
 export function createButton(
@@ -40,31 +34,13 @@ export function createButton(
     h: number,
     label: string,
     onClick: () => void,
-<<<<<<< HEAD
-    options?: { fontSize?: number; depth?: number; fill?: boolean; font?: string },
-): ButtonHandle {
-=======
     options?: { fontSize?: number; depth?: number; fill?: boolean; font?: string; sound?: Sfx | null },
 ): ButtonHandle {
     const sound = options?.sound === undefined ? 'ui-click' : options.sound;
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
     const fontSize = options?.fontSize ?? 22;
     const depth = options?.depth ?? 10;
     const fill = options?.fill ?? false;
     const font = options?.font ?? FONT;
-<<<<<<< HEAD
-    const g = scene.add.graphics().setDepth(depth);
-    const text = scene.add.text(x, y, label, {
-        fontFamily: font,
-        fontSize: `${fontSize}px`,
-        color: fill ? '#161616' : WHITE_HEX,
-        fontStyle: font === DISPLAY ? 'normal' : 'bold',
-    }).setOrigin(0.5).setDepth(depth + 1);
-    text.setResolution(2);
-
-    const draw = (hover: boolean) => {
-        g.clear();
-=======
     const painted = hasArt(scene) && w >= 40 && h >= 24;
     const g = scene.add.graphics().setDepth(depth);
     const base = painted ? addFrame(scene, fill ? 'btn-primary' : 'btn', x, y, w, h).setDepth(depth) : null;
@@ -108,7 +84,6 @@ export function createButton(
     const draw = (hover: boolean) => {
         g.clear();
         if (base) return;
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
         if (fill) {
             g.fillStyle(hover ? 0xf0c75a : GOLD, 1);
             g.fillRoundedRect(x - w / 2, y - h / 2, w, h, 4);
@@ -120,13 +95,6 @@ export function createButton(
         }
     };
     draw(false);
-<<<<<<< HEAD
-
-    const zone = scene.add.zone(x, y, w, h).setInteractive({ useHandCursor: true }).setDepth(depth + 2);
-    zone.on('pointerover', () => draw(true));
-    zone.on('pointerout', () => draw(false));
-    zone.on('pointerup', () => onClick());
-=======
     if (base) {
         if (fill) text.setColor(INK_HEX);
         paint();
@@ -157,17 +125,13 @@ export function createButton(
         if (sound) play(sound);
         onClick();
     });
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
 
     return {
         zone,
         setLabel: (value: string) => text.setText(value),
-<<<<<<< HEAD
-=======
         destroy: () => {
             gone = true;
             for (const object of [zone, text, g, base, lit]) object?.destroy();
         },
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
     };
 }

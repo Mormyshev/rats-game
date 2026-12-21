@@ -1,14 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App.tsx';
-<<<<<<< HEAD
-
-ReactDOM.createRoot(document.getElementById('root')!).render(
-    <React.StrictMode>
-        <App />
-    </React.StrictMode>,
-)
-=======
 import { grantSupporter } from './game/wallet';
 import { startPlatform } from './game/yandex';
 import { showLoading } from './loading';
@@ -24,4 +16,3 @@ void startPlatform(grantSupporter).finally(() => {
         </React.StrictMode>,
     );
 });
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5

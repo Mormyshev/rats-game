@@ -243,31 +243,6 @@ export function drawLevelStructure(g: Phaser.GameObjects.Graphics, level: LevelD
         }
     }
 
-<<<<<<< HEAD
-    const goal = goalBounds(level);
-    if (goal) drawMachine(g, ox, oy, goal.c0, goal.r0, goal.c1, goal.r1, goal.face, 0.5);
-}
-
-export function goalBounds(level: LevelDef): { c0: number; r0: number; c1: number; r1: number; face: Dir } | null {
-    let c0 = COLS;
-    let r0 = ROWS;
-    let c1 = -1;
-    let r1 = -1;
-    let face: Dir = 1;
-    for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
-            const ch = level.rows[r][c];
-            if (ch !== 'G' && ch !== 'g') continue;
-            c0 = Math.min(c0, c);
-            r0 = Math.min(r0, r);
-            c1 = Math.max(c1, c);
-            r1 = Math.max(r1, r);
-            if (ch === 'g') face = -1;
-        }
-    }
-    if (c1 < 0) return null;
-    return { c0, r0, c1, r1, face };
-=======
     for (const goal of goalCages(level)) drawMachine(g, ox, oy, goal.c0, goal.r0, goal.c1, goal.r1, goal.face, 0.5);
 }
 
@@ -308,7 +283,6 @@ export function goalCages(level: LevelDef): Array<{ c0: number; r0: number; c1: 
         }
     }
     return cages;
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
 }
 
 export function drawMachine(
@@ -677,8 +651,6 @@ export function drawPiece(
     else drawGate(g, x, y, tile, dir, alpha);
 }
 
-<<<<<<< HEAD
-=======
 /** Five-point star, filled gold when earned, a faint outline when not. */
 export function drawStar(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number, filled: boolean, alpha = 1) {
     const points: Array<{ x: number; y: number }> = [];
@@ -827,7 +799,6 @@ export function drawGlowPath(
     g.strokePoints(head as Phaser.Math.Vector2[], true);
 }
 
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
 export function drawArc(
     g: Phaser.GameObjects.Graphics,
     cells: Array<[number, number]>,

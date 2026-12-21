@@ -1,13 +1,4 @@
 import * as Phaser from 'phaser';
-<<<<<<< HEAD
-import { drawCrescent, drawStars, SKY } from '../art';
-import { EventBus } from '../EventBus';
-import { LevelDef, levelsIn, ZONES } from '../levels';
-import { draftFromLevel, saveCurrent } from '../workshop';
-import { tone } from '../sfx';
-import { DISPLAY, FONT, GOLD, GOLD_HEX, H, MUTED_HEX, W, WHITE, WHITE_HEX } from '../theme';
-import { createButton, onKey } from '../widgets';
-=======
 import { drawStar } from '../art';
 import { addBackground, addFrame, ATLAS, BG_SELECT } from '../assets';
 import type { StarMap } from '../progress';
@@ -21,7 +12,6 @@ import { play, playMusic } from '../sfx';
 import { DISPLAY, FONT, GOLD, GOLD_HEX, H, MUTED_HEX, W, WHITE_HEX } from '../theme';
 import { createButton, onKey } from '../widgets';
 import { markMapReturn } from './ZoneSelect';
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
 
 const GRID_COLS = 5;
 const GRID_ROWS = 4;
@@ -29,16 +19,6 @@ const CELL_W = 210;
 const CELL_H = 108;
 const GAP_X = 18;
 const GAP_Y = 16;
-<<<<<<< HEAD
-
-export class LevelSelect extends Phaser.Scene {
-    private bg!: Phaser.GameObjects.Graphics;
-    private borders!: Phaser.GameObjects.Graphics;
-    private elapsed = 0;
-    private leaving = false;
-    private hoverId = 0;
-    private cleared = new Set<number>();
-=======
 /** Inside a level card, from its centre: the number, the name, and the stars clear of the painted frame's bottom edge. */
 const CARD_NUMBER_Y = 30 - CELL_H / 2;
 const CARD_NAME_Y = 62 - CELL_H / 2;
@@ -85,35 +65,12 @@ export class LevelSelect extends Phaser.Scene {
     /** The chapter's line, one letter at a time rising into place. */
     private blurbLetters: Array<{ text: Phaser.GameObjects.Text; at: number }> = [];
     private clock = 0;
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
 
     constructor() {
         super('LevelSelect');
     }
 
     create() {
-<<<<<<< HEAD
-        this.cameras.main.setBackgroundColor('#000000');
-        this.cameras.main.fadeIn(240, 0, 0, 0);
-        this.leaving = false;
-        this.hoverId = 0;
-        this.cleared = new Set<number>((this.registry.get('cleared') as number[] | undefined) ?? []);
-        const zoneId = (this.registry.get('zoneId') as number | undefined) ?? 1;
-        const zone = ZONES.find((item) => item.id === zoneId) ?? ZONES[0];
-        const levels = levelsIn(zone.id);
-        this.bg = this.add.graphics().setDepth(0);
-        this.borders = this.add.graphics().setDepth(3);
-
-        const title = this.add.text(W / 2 - 70, 48, `ЗОНА ${zone.id}`, {
-            fontFamily: DISPLAY,
-            fontSize: '36px',
-            color: GOLD_HEX,
-        }).setOrigin(0.5, 0.5).setDepth(6);
-        title.setResolution(2);
-        title.setLetterSpacing(4);
-
-        const zoneName = this.add.text(W / 2 + 78, 50, zone.name.toUpperCase(), {
-=======
         playMusic('menu');
         this.cameras.main.setBackgroundColor('#000000');
         // The view settles into place out of the dark, from a hair larger, as if just flown into.
@@ -139,20 +96,12 @@ export class LevelSelect extends Phaser.Scene {
         title.setLetterSpacing(4);
 
         const zoneName = this.add.text(0, 50, zone.name.toUpperCase(), {
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
             fontFamily: DISPLAY,
             fontSize: '22px',
             color: WHITE_HEX,
         }).setOrigin(0, 0.5).setDepth(6);
         zoneName.setResolution(2);
         zoneName.setLetterSpacing(3);
-<<<<<<< HEAD
-
-        createButton(this, 118, 48, 160, 40, '← зоны', () => this.leave('ZoneSelect'), { fontSize: 18, depth: 6 });
-
-        const passedCount = levels.filter((level) => this.cleared.has(level.id)).length;
-        const passed = this.add.text(W - 150, 48, `${passedCount} / ${levels.length}`, {
-=======
         const titleGap = 20;
         const titleLeft = W / 2 - (title.width + titleGap + zoneName.width) / 2;
         title.setX(titleLeft);
@@ -163,7 +112,6 @@ export class LevelSelect extends Phaser.Scene {
         const passedCount = levels.filter((level) => cleared.has(level.id)).length;
         const starCount = levels.reduce((sum, level) => sum + (this.stars[level.id] ?? 0), 0);
         const passed = this.add.text(W - 150, 48, `${passedCount} / ${levels.length}   ★ ${starCount} / ${levels.length * 3}`, {
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
             fontFamily: FONT,
             fontSize: '18px',
             color: MUTED_HEX,
@@ -179,42 +127,6 @@ export class LevelSelect extends Phaser.Scene {
         levels.forEach((level, index) => {
             const col = index % GRID_COLS;
             const row = Math.floor(index / GRID_COLS);
-<<<<<<< HEAD
-            const left = left0 + col * (CELL_W + GAP_X);
-            const top = top0 + row * (CELL_H + GAP_Y);
-            const cx = left + CELL_W / 2;
-
-            const number = this.add.text(cx, top + 36, String(level.no).padStart(2, '0'), {
-                fontFamily: DISPLAY,
-                fontSize: '32px',
-                color: this.cleared.has(level.id) ? GOLD_HEX : WHITE_HEX,
-            }).setOrigin(0.5).setDepth(4);
-            number.setResolution(2);
-
-            const name = this.add.text(cx, top + 74, level.name, {
-                fontFamily: FONT,
-                fontSize: '15px',
-                color: WHITE_HEX,
-                align: 'center',
-                wordWrap: { width: CELL_W - 28 },
-            }).setOrigin(0.5).setDepth(4);
-            name.setResolution(2);
-
-            const hit = this.add.zone(cx, top + CELL_H / 2, CELL_W, CELL_H)
-                .setInteractive({ useHandCursor: true })
-                .setDepth(5);
-            hit.on('pointerover', () => {
-                this.hoverId = level.id;
-                this.paintBorders(left0, top0, levels);
-            });
-            hit.on('pointerout', () => {
-                if (this.hoverId === level.id) this.hoverId = 0;
-                this.paintBorders(left0, top0, levels);
-            });
-            hit.on('pointerup', () => this.play(level.id));
-
-            const edit = this.add.text(left + CELL_W - 14, top + 14, 'править', {
-=======
             const x = left0 + col * (CELL_W + GAP_X) + CELL_W / 2;
             const y = top0 + row * (CELL_H + GAP_Y) + CELL_H / 2;
             this.cards.push(this.card(level, levels, index, x, y, cleared.has(level.id)));
@@ -328,51 +240,17 @@ export class LevelSelect extends Phaser.Scene {
         // Editing levels is for the authors and the crown (admin.ts).
         if (canEdit()) {
             const edit = this.add.text(x + CELL_W / 2 - 14, y - CELL_H / 2 + 14, 'править', {
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
                 fontFamily: FONT,
                 fontSize: '12px',
                 color: GOLD_HEX,
             }).setOrigin(1, 0).setDepth(7);
             edit.setResolution(2);
-<<<<<<< HEAD
-            const editHit = this.add.zone(left + CELL_W - 40, top + 22, 70, 24)
-=======
             const editHit = this.add.zone(x + CELL_W / 2 - 40, y - CELL_H / 2 + 22, 70, 24)
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
                 .setInteractive({ useHandCursor: true })
                 .setDepth(8);
             editHit.on('pointerover', () => edit.setColor(WHITE_HEX));
             editHit.on('pointerout', () => edit.setColor(GOLD_HEX));
             editHit.on('pointerup', () => this.edit(level));
-<<<<<<< HEAD
-        });
-
-        this.paintBorders(left0, top0, levels);
-
-        this.add.text(W / 2, H - 24, zone.blurb, {
-            fontFamily: FONT,
-            fontSize: '15px',
-            color: MUTED_HEX,
-        }).setOrigin(0.5).setAlpha(0.75).setDepth(4);
-
-        onKey(this, 'ESC', () => this.leave('ZoneSelect'));
-
-        EventBus.emit('current-scene-ready', this);
-    }
-
-    private paintBorders(left0: number, top0: number, levels: LevelDef[]) {
-        const g = this.borders;
-        g.clear();
-        levels.forEach((level, index) => {
-            const col = index % GRID_COLS;
-            const row = Math.floor(index / GRID_COLS);
-            const left = left0 + col * (CELL_W + GAP_X);
-            const top = top0 + row * (CELL_H + GAP_Y);
-            const hot = this.hoverId === level.id || this.cleared.has(level.id);
-            g.lineStyle(2, hot ? GOLD : WHITE, this.cleared.has(level.id) && this.hoverId !== level.id ? 0.9 : 1);
-            g.strokeRoundedRect(left, top, CELL_W, CELL_H, 6);
-        });
-=======
         }
         return card;
     }
@@ -417,7 +295,6 @@ export class LevelSelect extends Phaser.Scene {
             // Earned stars twinkle in a slow wave, and grow a little on the card under the cursor.
             card.stars.forEach((star, n) => star.setScale(1 + 0.08 * Math.max(0, Math.sin(s * 2.4 - n * 0.7 - card.index * 0.5)) ** 4 + 0.12 * h));
         }
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
     }
 
     private edit(level: LevelDef) {
@@ -426,34 +303,6 @@ export class LevelSelect extends Phaser.Scene {
         const draft = draftFromLevel(level);
         saveCurrent(draft);
         this.registry.set('workshopDraft', draft);
-<<<<<<< HEAD
-        tone(480, 0.05);
-        this.scene.start('Editor');
-    }
-
-    private play(id: number) {
-        if (this.leaving) return;
-        this.leaving = true;
-        tone(560, 0.06);
-        this.registry.set('editorTest', false);
-        this.registry.set('levelId', id);
-        this.cameras.main.fadeOut(160, 0, 0, 0);
-        this.time.delayedCall(160, () => this.scene.start('Game'));
-    }
-
-    private leave(scene: string) {
-        if (this.leaving) return;
-        this.leaving = true;
-        tone(420, 0.06);
-        this.scene.start(scene);
-    }
-
-    update(_time: number, delta: number) {
-        this.elapsed += delta;
-        this.bg.clear();
-        drawStars(this.bg, SKY, this.elapsed / 1000);
-        drawCrescent(this.bg, 1230, 36, 16);
-=======
         play('ui-click');
         this.scene.start('Editor');
     }
@@ -474,6 +323,5 @@ export class LevelSelect extends Phaser.Scene {
         // Back on the map the view comes out of this chapter's badge.
         markMapReturn(this, zoneId);
         diveInto(this, W / 2, H / 2, () => this.scene.start('ZoneSelect'), 300, -0.06);
->>>>>>> 81ed7e66e36243be3f629d97a82f1fdc66a5c1e5
     }
 }
