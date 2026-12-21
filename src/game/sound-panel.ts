@@ -2,20 +2,31 @@ import * as Phaser from 'phaser';
 import { addFrame } from './assets';
 import { isMuted, play, setMusicLevel, setMuted, setSoundLevel, volumes } from './sfx';
 import { DISPLAY, FONT, GOLD, GOLD_HEX, H, W, WHITE_HEX } from './theme';
-import { createButton } from './widgets';
+import { getLanguage, saveLanguage, type Language } from './i18n';
+import { createButton, type ButtonHandle } from './widgets';
 
 const DEPTH = 60;
 const PANEL_W = 620;
-const PANEL_H = 340;
+const PANEL_H = 390;
 const TRACK_W = 290;
 const TRACK_X = W / 2 - 105;
+const LANGUAGE_BUTTON_W = 190;
+const LANGUAGE_OPTION_H = 36;
+const LANGUAGE_OPTION_GAP = 4;
+const LANGUAGE_OPTION_Y = 51;
+const LANGUAGE_MENU_W = LANGUAGE_BUTTON_W + 40;
+const LANGUAGE_MENU_H = 108;
+const SETTINGS_ROW_GAP = 60;
+const LANGUAGE_Y = H / 2 + SETTINGS_ROW_GAP;
+const LANGUAGE_X = TRACK_X + LANGUAGE_BUTTON_W / 2;
+const SETTING_ICON_X = W / 2 - 260;
+const SETTING_LABEL_X = SETTING_ICON_X + 18;
 
 /**
- * «Громкость»: two sliders over a dimmed screen. «Музыка» is the music; «Звуки» is every sound
- * effect with the crickets. Changes apply at once and are remembered; «Звуки» plays a note on
- * release so the player hears the new level. Returns a function that closes the panel.
+ * Settings panel: language choice and volume sliders over a dimmed screen. Changes apply at once.
+ * Returns a function that closes the panel.
  */
-export function openSoundPanel(scene: Phaser.Scene, onClose?: () => void): () => void {
+export function openSoundPanel(scene: Phaser.Scene, onClose?: () => void, onLanguageChange?: () => void): () => void {
     const objects: Phaser.GameObjects.GameObject[] = [];
     const keep = <T extends Phaser.GameObjects.GameObject>(object: T) => {
         objects.push(object);
@@ -24,24 +35,107 @@ export function openSoundPanel(scene: Phaser.Scene, onClose?: () => void): () =>
     // The dim layer takes every click outside the panel.
     keep(scene.add.rectangle(W / 2, H / 2, W * 3, H * 3, 0x000000, 0.62).setDepth(DEPTH).setInteractive());
     keep(addFrame(scene, 'card', W / 2, H / 2, PANEL_W, PANEL_H).setDepth(DEPTH + 1));
-    keep(scene.add.text(W / 2, H / 2 - 122, 'ГРОМКОСТЬ', { fontFamily: DISPLAY, fontSize: '32px', color: GOLD_HEX }).setOrigin(0.5).setDepth(DEPTH + 2).setLetterSpacing(4));
+    keep(scene.add.text(W / 2, H / 2 - 122, 'НАСТРОЙКИ', { fontFamily: DISPLAY, fontSize: '32px', color: GOLD_HEX }).setOrigin(0.5).setDepth(DEPTH + 2).setLetterSpacing(4));
 
     const sliders: Array<{ redraw: () => void; destroy: () => void }> = [];
     const level = volumes();
-    sliders.push(slider(scene, keep, H / 2 - 44, 'Музыка', '♪', level.music, (v) => setMusicLevel(v)));
-    sliders.push(slider(scene, keep, H / 2 + 34, 'Звуки', '✦', level.sound, (v) => setSoundLevel(v), () => play('ui-select')));
+    const globe = keep(scene.add.graphics().setDepth(DEPTH + 2));
+    const globeX = SETTING_ICON_X;
+    globe.lineStyle(1.7, 0xffffff, 1);
+    globe.strokeCircle(globeX, LANGUAGE_Y, 9);
+    globe.strokeEllipse(globeX, LANGUAGE_Y, 6, 18);
+    globe.lineBetween(globeX - 8, LANGUAGE_Y, globeX + 8, LANGUAGE_Y);
+    globe.strokeEllipse(globeX, LANGUAGE_Y, 17, 7);
+    keep(scene.add.text(SETTING_LABEL_X, LANGUAGE_Y, 'Язык', {
+        fontFamily: FONT, fontSize: '21px', color: WHITE_HEX, fontStyle: 'bold',
+    }).setOrigin(0, 0.5).setDepth(DEPTH + 2));
 
+    let dropdownOpen = false;
     let closed = false;
+    let dropdownBackdrop: Phaser.GameObjects.Zone | null = null;
+    let dropdownFrame: Phaser.GameObjects.NineSlice | null = null;
+    let dropdownOptions: ButtonHandle[] = [];
+    let languageButton: ButtonHandle;
+    const clearDropdown = () => {
+        dropdownBackdrop?.destroy();
+        dropdownBackdrop = null;
+        dropdownFrame?.destroy();
+        dropdownFrame = null;
+        for (const option of dropdownOptions) option.destroy();
+        dropdownOptions = [];
+        dropdownOpen = false;
+    };
+    const selectLanguage = (next: Language) => {
+        if (next === getLanguage()) {
+            clearDropdown();
+            return;
+        }
+        saveLanguage(next);
+        clearDropdown();
+        close();
+        onLanguageChange?.();
+    };
+    const toggleDropdown = () => {
+        if (dropdownOpen) {
+            clearDropdown();
+            return;
+        }
+        dropdownOpen = true;
+        // Add the menu after pointerup dispatch, so the opening click cannot select its first item.
+        scene.time.delayedCall(0, () => {
+            if (!dropdownOpen || closed) return;
+            dropdownBackdrop = scene.add.zone(W / 2, H / 2, PANEL_W, PANEL_H)
+                .setInteractive()
+                .setDepth(DEPTH + 7);
+            dropdownBackdrop.on('pointerup', clearDropdown);
+            dropdownFrame = addFrame(scene, 'card', LANGUAGE_X, LANGUAGE_Y + 71, LANGUAGE_MENU_W, LANGUAGE_MENU_H)
+                .setDepth(DEPTH + 5);
+            dropdownOptions = ([
+                { language: 'ru' as const, label: 'Русский' },
+                { language: 'en' as const, label: 'English' },
+            ]).map(({ language, label }, index) => {
+                const option = createButton(
+                    scene,
+                    LANGUAGE_X,
+                    LANGUAGE_Y + LANGUAGE_OPTION_Y + index * (LANGUAGE_OPTION_H + LANGUAGE_OPTION_GAP),
+                    LANGUAGE_BUTTON_W,
+                    LANGUAGE_OPTION_H,
+                    label,
+                    () => selectLanguage(language),
+                    { fontSize: 18, depth: DEPTH + 6 },
+                );
+                option.zone.setDepth(DEPTH + 9);
+                return option;
+            });
+        });
+    };
+    languageButton = createButton(
+        scene,
+        LANGUAGE_X,
+        LANGUAGE_Y,
+        LANGUAGE_BUTTON_W,
+        40,
+        `${getLanguage() === 'ru' ? 'Русский' : 'English'} ▾`,
+        toggleDropdown,
+        { fontSize: 18, depth: DEPTH + 3 },
+    );
+    languageButton.zone.setDepth(DEPTH + 6);
+
+    sliders.push(slider(scene, keep, H / 2 - SETTINGS_ROW_GAP, 'Музыка', '♪', level.music, (v) => setMusicLevel(v)));
+    sliders.push(slider(scene, keep, H / 2, 'Звуки', '✦', level.sound, (v) => setSoundLevel(v), () => play('ui-select')));
+
     const close = () => {
         if (closed) return;
         closed = true;
+        clearDropdown();
         for (const s of sliders) s.destroy();
         for (const object of objects) object.destroy();
+        languageButton.destroy();
         done.destroy();
         scene.input.keyboard?.off('keydown-ESC', close);
         onClose?.();
     };
-    const done = createButton(scene, W / 2, H / 2 + 132, 200, 46, 'Готово', close, { fontSize: 20, fill: true, font: DISPLAY, depth: DEPTH + 3 });
+    const done = createButton(scene, W / 2, H / 2 + 145, 200, 46, 'Готово', close, { fontSize: 20, fill: true, font: DISPLAY, depth: DEPTH + 3 });
     scene.input.keyboard?.once('keydown-ESC', close);
     // Moving a slider while the sound is switched off switches it back on.
     if (isMuted()) setMuted(false);
@@ -61,7 +155,8 @@ function slider(
     let value = start;
     let hover = false;
     let dragging = false;
-    keep(scene.add.text(W / 2 - 270, y, `${icon}  ${label}`, { fontFamily: FONT, fontSize: '21px', color: WHITE_HEX, fontStyle: 'bold' }).setOrigin(0, 0.5).setDepth(DEPTH + 2));
+    keep(scene.add.text(SETTING_ICON_X, y, icon, { fontFamily: FONT, fontSize: '21px', color: WHITE_HEX, fontStyle: 'bold' }).setOrigin(0.5, 0.5).setDepth(DEPTH + 2));
+    keep(scene.add.text(SETTING_LABEL_X, y, label, { fontFamily: FONT, fontSize: '21px', color: WHITE_HEX, fontStyle: 'bold' }).setOrigin(0, 0.5).setDepth(DEPTH + 2));
     const percent = keep(scene.add.text(W / 2 + 270, y, '', { fontFamily: FONT, fontSize: '19px', color: GOLD_HEX, fontStyle: 'bold' }).setOrigin(1, 0.5).setDepth(DEPTH + 2));
     const g = keep(scene.add.graphics().setDepth(DEPTH + 2));
 

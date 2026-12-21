@@ -270,7 +270,7 @@ export function lessonSteps(levelId: number, card: string): Step[] {
             steps.push({ text: `${n === 0 ? 'Выбери' : 'Теперь выбери'} ${PIECE_NAME[kind] ?? 'деталь'} — нажми на значок внизу.`, target: (p) => p.slotOf(kind), done: (p) => p.tool() === kind, dim: true });
         }
         steps.push({
-            text: n === 0 ? 'Нажми на мерцающее место, чтобы поставить деталь.' : kind === fix[n - 1].item.kind ? 'И ещё одну — сюда.' : `А ${PIECE_NAME[kind] ?? 'её'} — сюда.`,
+            text: n === 0 ? 'Нажми на мерцающее место, чтобы поставить деталь.' : kind === fix[n - 1].item.kind ? 'И ещё одну — сюда.' : `Поставь ${PIECE_NAME[kind] ?? 'деталь'} сюда.`,
             target: () => pad(cells(step.c, step.r), 4),
             done: (p) => p.world().items[step.r]?.[step.c]?.kind === kind,
             dim: true,

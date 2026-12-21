@@ -9,6 +9,7 @@ import { TrapBook } from './scenes/TrapBook';
 import { ZoneSelect } from './scenes/ZoneSelect';
 import { installCrispView } from './view-scale';
 import { attachGame } from './yandex';
+import { installTextLocalization } from './i18n';
 
 const config: Phaser.Types.Core.GameConfig = {
     type: Phaser.AUTO,
@@ -41,6 +42,7 @@ const config: Phaser.Types.Core.GameConfig = {
 };
 
 const StartGame = (parent: string) => {
+    installTextLocalization();
     const game = new Phaser.Game({ ...config, parent });
     installCrispView(game);
     attachGame(game);

@@ -37,6 +37,60 @@ html, body {
     justify-content: center;
 }
 
+.language-choice {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: radial-gradient(ellipse at 50% 45%, #121a2c 0%, #080d18 70%);
+    color: #ffecc7;
+    font-family: 'Neucha', 'Comic Sans MS', 'Segoe Print', sans-serif;
+}
+
+.language-choice__card {
+    width: min(480px, 100%);
+    padding: 32px;
+    border: 1px solid rgba(255, 211, 119, 0.3);
+    border-radius: 16px;
+    background: #0b1222 url(assets/loading-panel.jpg) center / cover no-repeat;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6);
+    text-align: center;
+}
+
+.language-choice__card h1 {
+    margin: 0 0 28px;
+    font-size: clamp(24px, 6vw, 36px);
+    font-weight: 400;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+
+.language-choice__buttons {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+}
+
+.language-choice__buttons button {
+    min-width: 130px;
+    min-height: 48px;
+    border: 1px solid #e3b23c;
+    border-radius: 8px;
+    background: rgba(11, 18, 34, 0.9);
+    color: #ffecc7;
+    font: inherit;
+    font-size: 22px;
+    cursor: pointer;
+}
+
+.language-choice__buttons button:hover,
+.language-choice__buttons button:focus-visible {
+    background: #e3b23c;
+    color: #2a1a08;
+}
+
 #game-container canvas {
     display: block;
 }

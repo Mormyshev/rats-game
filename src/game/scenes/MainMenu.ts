@@ -9,6 +9,7 @@ import { openSoundPanel } from '../sound-panel';
 import { DISPLAY, H, MUTED_HEX, W } from '../theme';
 import { createButton, onKey } from '../widgets';
 import { gameReady } from '../yandex';
+import { localize } from '../i18n';
 import { hideLoading } from '../../loading';
 
 const GAME_TITLE = 'ХВОСТАТЫЙ МАРШРУТ';
@@ -40,7 +41,7 @@ export class MainMenu extends Phaser.Scene {
             color: MUTED_HEX,
         }).setOrigin(0.5).setAlpha(0.85).setDepth(3);
         // The title's letters drop in one by one; fireflies and a low mist drift over the yard.
-        this.title = createMenuTitle(this, GAME_TITLE, 580, 80, 3, subtitle);
+        this.title = createMenuTitle(this, localize(GAME_TITLE), 580, 80, 3, subtitle);
 
         const play = () => {
             if (this.leaving || this.panelOpen) return;
@@ -57,10 +58,10 @@ export class MainMenu extends Phaser.Scene {
             logo.setScale(96 / logo.height);
         }
         // Top right: the top left of the picture is the lantern and its bracket.
-        createButton(this, W - 100, 40, 164, 40, '♪ Громкость', () => {
+        createButton(this, W - 100, 40, 164, 40, '⚙ Настройки', () => {
             if (this.panelOpen) return;
             this.panelOpen = true;
-            openSoundPanel(this, () => (this.panelOpen = false));
+            openSoundPanel(this, () => (this.panelOpen = false), () => this.scene.restart());
         }, { fontSize: 16, depth: 5 });
         // Кнопка «КОНСТРУКТОР» скрыта
         // const workshop = () => {

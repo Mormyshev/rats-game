@@ -5,6 +5,7 @@ import { addPieceIcon, animRef, BoardView, CAGE_ENTRY_MS, rampSurface, springSta
 import { clamp01, outBack } from '../motion';
 import { PieceJuice } from '../piece-juice';
 import { EventBus } from '../EventBus';
+import { refreshSceneTextLocalization } from '../i18n';
 import { getLevel, nextLevel, starCheese, starValue, ZONES } from '../levels';
 import { draftFromLevel, saveCurrent } from '../workshop';
 import { saveStars, starsFor, type StarMap } from '../progress';
@@ -486,11 +487,15 @@ export class Game extends Phaser.Scene {
             }
             onKey(this, 'H', () => this.showHint());
         }
-        createButton(this, 442, 32, 124, 40, '♪ Звук', () => {
+        createButton(this, 442, 32, 124, 40, '⚙ Настройки', () => {
             if (this.panelOpen) return;
             this.panelOpen = true;
             // Released a moment later, so the key that closed the panel does not also act on the level.
-            openSoundPanel(this, () => this.time.delayedCall(60, () => (this.panelOpen = false)));
+            openSoundPanel(
+                this,
+                () => this.time.delayedCall(60, () => (this.panelOpen = false)),
+                () => refreshSceneTextLocalization(this),
+            );
         }, { fontSize: 16, depth: 8 });
         onKey(this, 'M', () => toggleMuted());
 
