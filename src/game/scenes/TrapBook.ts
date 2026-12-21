@@ -4,7 +4,7 @@ import { EventBus } from '../EventBus';
 import { playMusic } from '../sfx';
 import { zonePassed } from '../unlock';
 import type { StarMap } from '../progress';
-import { DISPLAY, FONT, GOLD, GOLD_HEX, MUTED_HEX, W, WHITE_HEX } from '../theme';
+import { DISPLAY, FONT, GOLD, GOLD_HEX, H, MUTED_HEX, W, WHITE_HEX } from '../theme';
 import type { TrapKey } from '../trap-scenes';
 import { ACHIEVEMENTS, achieved, checkAchievements, foundTraps } from '../wallet';
 import { createButton, onKey } from '../widgets';
@@ -28,6 +28,11 @@ const TABS: Array<{ page: Page; label: string; x: number }> = [
 ];
 const TAB_W = 200;
 const TAB_Y = 104;
+const FEATS_VIEW_TOP = 174;
+const FEATS_FIRST_Y = 214;
+const FEATS_ROW_GAP = 86;
+const FEATS_CARD_H = 76;
+const FEATS_BOTTOM_PADDING = 24;
 
 /** Trap cards: 5 × 3 per page. */
 const CARD_W = 224;
@@ -43,6 +48,9 @@ export class TrapBook extends Phaser.Scene {
     private page: Page = 'yard';
     private layer: Phaser.GameObjects.GameObject[] = [];
     private tabMark!: Phaser.GameObjects.Graphics;
+    private featsCamera: Phaser.Cameras.Scene2D.Camera | null = null;
+    private featsContentBottom = 0;
+    private featsDrag: { pointerId: number; lastY: number } | null = null;
 
     constructor() {
         super('TrapBook');
@@ -53,6 +61,9 @@ export class TrapBook extends Phaser.Scene {
         this.cameras.main.setBackgroundColor('#000000');
         this.cameras.main.fadeIn(200, 0, 0, 0);
         addBackground(this, BG_SELECT);
+        this.featsCamera = null;
+        this.featsContentBottom = 0;
+        this.featsDrag = null;
         this.add.text(W / 2, 44, 'КНИГА ПОДВОХОВ', { fontFamily: DISPLAY, fontSize: '36px', color: GOLD_HEX }).setOrigin(0.5).setDepth(4).setLetterSpacing(4);
         createButton(this, 118, 44, 160, 40, '← зоны', () => this.scene.start('ZoneSelect'), { fontSize: 18, depth: 6 });
         for (const tab of TABS) createButton(this, tab.x, TAB_Y, TAB_W, 40, tab.label, () => this.show(tab.page), { fontSize: 17, depth: 6 });
@@ -60,12 +71,36 @@ export class TrapBook extends Phaser.Scene {
         const stars = (this.registry.get('stars') as StarMap | undefined) ?? {};
         checkAchievements(stars, (zone) => zonePassed(zone, stars));
         onKey(this, 'ESC', () => this.scene.start('ZoneSelect'));
+        this.input.on('wheel', (pointer: Phaser.Input.Pointer, _over: Phaser.GameObjects.GameObject[], _dx: number, deltaY: number) => {
+            if (!this.featsCamera || this.page !== 'feats') return;
+            if (pointer.y < this.featsCamera.y || pointer.y > this.featsCamera.y + this.featsCamera.height) return;
+            this.scrollFeats(deltaY);
+        });
+        this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+            if (!this.featsCamera || this.page !== 'feats') return;
+            if (pointer.y < this.featsCamera.y || pointer.y > this.featsCamera.y + this.featsCamera.height) return;
+            this.featsDrag = { pointerId: pointer.id, lastY: pointer.y };
+        });
+        this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
+            if (!this.featsDrag || this.featsDrag.pointerId !== pointer.id || !this.featsCamera) return;
+            const deltaY = pointer.y - this.featsDrag.lastY;
+            this.featsDrag.lastY = pointer.y;
+            this.scrollFeats(-deltaY / this.featsCamera.zoom);
+        });
+        this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+            if (this.featsDrag?.pointerId === pointer.id) this.featsDrag = null;
+        });
         this.show(this.page);
         EventBus.emit('current-scene-ready', this);
     }
 
     private show(page: Page) {
         this.page = page;
+        if (this.featsCamera) {
+            this.cameras.remove(this.featsCamera);
+            this.featsCamera = null;
+        }
+        this.featsDrag = null;
         for (const object of this.layer) object.destroy();
         this.layer = [];
         const keep: Keep = (object) => {
@@ -119,17 +154,34 @@ export class TrapBook extends Phaser.Scene {
     private showFeats(keep: Keep) {
         const done = new Set(achieved());
         const got = ACHIEVEMENTS.filter((a) => done.has(a.id)).length;
+        const rows: Phaser.GameObjects.GameObject[] = [];
         keep(this.add.text(W / 2, 150, `получено ${got} из ${ACHIEVEMENTS.length} · награды приходят сыром — на шапки в лавке`, {
             fontFamily: FONT, fontSize: '15px', color: MUTED_HEX,
         }).setOrigin(0.5).setDepth(4));
         ACHIEVEMENTS.forEach((a, i) => {
             const x = W / 2 + (i % 2 === 0 ? -300 : 300);
-            const y = 214 + Math.floor(i / 2) * 86;
+            const y = FEATS_FIRST_Y + Math.floor(i / 2) * FEATS_ROW_GAP;
             const has = done.has(a.id);
-            keep(addFrame(this, has ? 'card' : 'slot', x, y, 570, 76).setDepth(2).setAlpha(has ? 1 : 0.75));
-            keep(this.add.text(x - 255, y - 14, `${has ? '★' : '☆'}  ${a.name}`, { fontFamily: DISPLAY, fontSize: '21px', color: has ? GOLD_HEX : WHITE_HEX }).setOrigin(0, 0.5).setDepth(4));
-            keep(this.add.text(x - 255, y + 15, a.text, { fontFamily: FONT, fontSize: '14px', color: MUTED_HEX }).setOrigin(0, 0.5).setDepth(4));
-            keep(this.add.text(x + 255, y, `🧀 ${a.reward}`, { fontFamily: FONT, fontSize: '17px', color: has ? GOLD_HEX : MUTED_HEX, fontStyle: 'bold' }).setOrigin(1, 0.5).setDepth(4));
+            rows.push(keep(addFrame(this, has ? 'card' : 'slot', x, y, 570, FEATS_CARD_H).setDepth(2).setAlpha(has ? 1 : 0.75)));
+            rows.push(keep(this.add.text(x - 255, y - 14, `${has ? '★' : '☆'}  ${a.name}`, { fontFamily: DISPLAY, fontSize: '21px', color: has ? GOLD_HEX : WHITE_HEX }).setOrigin(0, 0.5).setDepth(4)));
+            rows.push(keep(this.add.text(x - 255, y + 15, a.text, { fontFamily: FONT, fontSize: '14px', color: MUTED_HEX }).setOrigin(0, 0.5).setDepth(4)));
+            rows.push(keep(this.add.text(x + 255, y, `🧀 ${a.reward}`, { fontFamily: FONT, fontSize: '17px', color: has ? GOLD_HEX : MUTED_HEX, fontStyle: 'bold' }).setOrigin(1, 0.5).setDepth(4)));
         });
+        const lastY = FEATS_FIRST_Y + Math.floor((ACHIEVEMENTS.length - 1) / 2) * FEATS_ROW_GAP;
+        this.featsContentBottom = lastY + FEATS_CARD_H / 2 + FEATS_BOTTOM_PADDING;
+        const mainCamera = this.cameras.main;
+        const viewportY = Math.round(FEATS_VIEW_TOP * mainCamera.zoom);
+        this.featsCamera = this.cameras.add(0, viewportY, mainCamera.width, mainCamera.height - viewportY, false, 'achievements');
+        this.featsCamera.setOrigin(0, 0).setZoom(mainCamera.zoom).setScroll(0, FEATS_VIEW_TOP);
+        mainCamera.ignore(rows);
+        this.featsCamera.ignore(this.children.list.filter((object) => !rows.includes(object)));
+    }
+
+    private scrollFeats(deltaY: number) {
+        const camera = this.featsCamera;
+        if (!camera) return;
+        const minScroll = FEATS_VIEW_TOP;
+        const maxScroll = Math.max(minScroll, this.featsContentBottom - (H - FEATS_VIEW_TOP));
+        camera.setScroll(camera.scrollX, Phaser.Math.Clamp(camera.scrollY + deltaY, minScroll, maxScroll));
     }
 }
