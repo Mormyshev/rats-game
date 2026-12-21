@@ -70,7 +70,7 @@ import {
     WHITE_HEX,
 } from '../theme';
 import { createButton, onKey } from '../widgets';
-import { worldPoint } from '../view-scale';
+import { isCompactLandscape, viewZoom, worldPoint } from '../view-scale';
 import { betweenLevels, gameplay } from '../yandex';
 
 const LONG_PRESS_MS = 450;
@@ -167,6 +167,30 @@ const TITLE_RIGHT_WITH_FALL = 900;
 /** Toolbar slots: the full spacing, and the room a big kit packs into. */
 const TOOL_PITCH = 112;
 const TOOLS_ROOM = 680;
+const GAMEPLAY_UI_DEPTH = 5;
+const INTRO_CAMERA_ZOOM = 1.08;
+const MAX_CAMERA_ZOOM = 1.8;
+const WHEEL_ZOOM_SENSITIVITY = 0.0025;
+const PINCH_ZOOM_SENSITIVITY = 1.3;
+
+interface ZoomAnchor {
+    screenX: number;
+    screenY: number;
+    worldX: number;
+    worldY: number;
+    followsCenter: boolean;
+}
+
+interface TouchPoint {
+    x: number;
+    y: number;
+}
+
+interface TouchPan {
+    pointerId: number;
+    start: TouchPoint;
+    moved: boolean;
+}
 
 function placeSound(tool: Tool): Sfx {
     if (tool === 'ladder') return 'place-ladder';
@@ -234,6 +258,24 @@ export class Game extends Phaser.Scene {
     private counter!: Phaser.GameObjects.Text;
     private counts = new Map<Tool, Phaser.GameObjects.Text>();
     private toolOrder: Tool[] = [];
+    private mobileHud = false;
+    private hudCamera!: Phaser.Cameras.Scene2D.Camera;
+    private cameraLayerObjects = new Set<Phaser.GameObjects.GameObject>();
+    private cameraZoom = 1;
+    private cameraZoomTarget = 1;
+    private cameraZoomEase = 120;
+    private zoomAnchor: ZoomAnchor | null = null;
+    private appliedCameraShakeX = 0;
+    private appliedCameraShakeY = 0;
+    private manualCameraZoom = false;
+    private touchPointerAdded = false;
+    private touchPoints = new Map<number, TouchPoint>();
+    private touchPan: TouchPan | null = null;
+    private pinchActive = false;
+    private pinchGesture = false;
+    private pinchStartDistance = 1;
+    private pinchStartZoom = 1;
+    private pinchWorldPoint: TouchPoint | null = null;
     private startLabel!: Phaser.GameObjects.Text;
     private resetLabel!: Phaser.GameObjects.Text;
     private tool: Tool = 'block';
@@ -320,6 +362,22 @@ export class Game extends Phaser.Scene {
     }
 
     create() {
+        this.mobileHud = isCompactLandscape();
+        this.cameraZoom = 1;
+        this.cameraZoomTarget = 1;
+        this.cameraZoomEase = 120;
+        this.zoomAnchor = null;
+        this.appliedCameraShakeX = 0;
+        this.appliedCameraShakeY = 0;
+        this.manualCameraZoom = false;
+        this.cameraLayerObjects.clear();
+        this.touchPoints.clear();
+        this.touchPan = null;
+        this.pinchActive = false;
+        this.pinchGesture = false;
+        this.pinchWorldPoint = null;
+        this.pinchStartDistance = 1;
+        this.pinchStartZoom = 1;
         this.editorTest = this.registry.get('editorTest') === true;
         this.levelId = (this.registry.get('levelId') as number | undefined) ?? 1;
         const drafted = this.editorTest ? this.registry.get('editorDraft') as ReturnType<typeof getLevel> | undefined : undefined;
@@ -373,6 +431,13 @@ export class Game extends Phaser.Scene {
         this.cameras.main.setBackgroundColor('#000000');
         this.cameras.main.fadeIn(220, 0, 0, 0);
         this.input.mouse?.disableContextMenu();
+        const canvas = this.game.canvas;
+        const preventWheel = (event: WheelEvent) => event.preventDefault();
+        canvas.addEventListener('wheel', preventWheel, { passive: false });
+        if (!this.touchPointerAdded) {
+            this.input.addPointer(1);
+            this.touchPointerAdded = true;
+        }
 
         const look = ZONES.find((zone) => zone.id === level.zone)?.look ?? 'yard';
         useLook(LOOKS[look]);
@@ -398,7 +463,38 @@ export class Game extends Phaser.Scene {
         this.juice = new PieceJuice(this);
         this.slots.clear();
         this.actions.clear();
-        addFrame(this, 'card', W / 2, 688, W - 8, 62).setDepth(5);
+        const toolbarY = this.mobileHud ? 678 : 688;
+        const actionWidth = this.mobileHud ? 104 : 130;
+        const actionHeight = this.mobileHud ? 68 : 48;
+        const actionGap = 10;
+        const actionLayout = this.mobileHud
+            ? {
+                reset: { x: W - 32 - actionWidth / 2 - actionWidth - actionGap, y: toolbarY, w: actionWidth, h: actionHeight },
+                start: { x: W - 32 - actionWidth / 2, y: toolbarY, w: actionWidth, h: actionHeight },
+            }
+            : {
+                reset: { x: 1040, y: 688, w: actionWidth, h: actionHeight },
+                start: { x: 1184, y: 688, w: actionWidth, h: actionHeight },
+            };
+        const toolLeft = this.mobileHud ? 32 : 24;
+        const toolCount = Math.max(1, this.toolOrder.length);
+        const toolRoom = this.mobileHud
+            ? actionLayout.reset.x - actionLayout.reset.w / 2 - toolLeft - 16
+            : TOOLS_ROOM;
+        const pitch = Math.min(this.mobileHud ? 108 : TOOL_PITCH, Math.floor(toolRoom / toolCount));
+        const slotW = pitch - (this.mobileHud ? 6 : 8);
+        const toolsRight = toolLeft + this.toolOrder.length * pitch;
+        const hintWidth = this.mobileHud ? W - 64 : Math.max(200, 960 - toolsRight - 16);
+        const hintX = this.mobileHud ? W / 2 : (toolsRight + 960) / 2;
+        const hintY = this.mobileHud ? 625 : 688;
+        addFrame(
+            this,
+            'card',
+            W / 2,
+            this.mobileHud ? 660 : 688,
+            this.mobileHud ? W - 32 : W - 8,
+            this.mobileHud ? 118 : 62,
+        ).setDepth(5);
 
         this.registry.set('zoneId', level.zone);
         const name = this.add.text(W / 2, 32, `${level.no}.  ${level.name.toUpperCase()}`, {
@@ -435,13 +531,9 @@ export class Game extends Phaser.Scene {
 
         // Up to six kinds of piece get full slots; a bigger kit packs its slots closer so the line under
         // the board keeps room beside them.
-        const pitch = Math.min(TOOL_PITCH, Math.floor(TOOLS_ROOM / Math.max(1, this.toolOrder.length)));
-        const slotW = pitch - 8;
-        const toolsRight = 24 + this.toolOrder.length * pitch;
-        const hintWidth = Math.max(200, 960 - toolsRight - 16);
-        this.hint = this.add.text((toolsRight + 960) / 2, 688, level.hint, {
+        this.hint = this.add.text(hintX, hintY, level.hint, {
             fontFamily: FONT,
-            fontSize: '15px',
+            fontSize: this.mobileHud ? '20px' : '15px',
             color: WHITE_HEX,
             align: 'center',
             wordWrap: { width: hintWidth },
@@ -451,43 +543,62 @@ export class Game extends Phaser.Scene {
 
         const keys = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'] as const;
         const tight = slotW < 104;
+        const slotHeight = this.mobileHud ? 68 : 50;
         this.slotRects = [];
         this.toolOrder.forEach((tool, index) => {
-            const x = 24 + pitch / 2 + index * pitch;
-            this.slotRects.push({ x: x - slotW / 2, y: 688 - 25, w: slotW, h: 50 });
+            const x = toolLeft + pitch / 2 + index * pitch;
+            const iconSize = this.mobileHud ? Math.min(44, Math.max(30, Math.floor(slotW * 0.48))) : tight ? 34 : 38;
+            const iconOffset = this.mobileHud ? Math.round(iconSize * 0.46) : tight ? 16 : 22;
+            const countOffset = this.mobileHud ? Math.round(iconSize * 0.62) : tight ? 20 : 26;
+            this.slotRects.push({ x: x - slotW / 2, y: toolbarY - slotHeight / 2, w: slotW, h: slotHeight });
             this.slots.set(tool, {
-                normal: addFrame(this, 'slot', x, 688, slotW, 50).setDepth(6),
-                active: addFrame(this, 'slot-active', x, 688, slotW, 50).setDepth(6).setVisible(false),
-                icon: addPieceIcon(this, tool, x - (tight ? 16 : 22), 688, tight ? 34 : 38, 7),
+                normal: addFrame(this, 'slot', x, toolbarY, slotW, slotHeight).setDepth(6),
+                active: addFrame(this, 'slot-active', x, toolbarY, slotW, slotHeight).setDepth(6).setVisible(false),
+                icon: addPieceIcon(this, tool, x - iconOffset, toolbarY, iconSize, 7),
             });
-            this.counts.set(tool, this.toolText(x + (tight ? 20 : 26), 688));
-            this.bindTool(tool, x, 688, slotW);
+            this.counts.set(tool, this.toolText(x + countOffset, toolbarY));
+            this.bindTool(tool, x, toolbarY, slotW, slotHeight);
             onKey(this, keys[index], () => { this.tool = tool; });
         });
-        for (const [id, x] of [['reset', 1040], ['start', 1184]] as const) {
+        for (const id of ['reset', 'start'] as const) {
+            const { x, y, w, h } = actionLayout[id];
             this.actions.set(id, {
-                normal: addFrame(this, 'btn', x, 688, 130, 48).setDepth(6),
-                hover: addFrame(this, 'btn-hover', x, 688, 130, 48).setDepth(6).setVisible(false),
-                primary: id === 'start' ? addFrame(this, 'btn-primary', x, 688, 130, 48).setDepth(6).setVisible(false) : undefined,
+                normal: addFrame(this, 'btn', x, y, w, h).setDepth(6),
+                hover: addFrame(this, 'btn-hover', x, y, w, h).setDepth(6).setVisible(false),
+                primary: id === 'start' ? addFrame(this, 'btn-primary', x, y, w, h).setDepth(6).setVisible(false) : undefined,
             });
         }
-        this.resetLabel = this.toolText(1040, 687);
+        this.resetLabel = this.toolText(actionLayout.reset.x, actionLayout.reset.y);
         this.resetLabel.setText('Заново');
-        this.startLabel = this.toolText(1184, 687);
+        this.startLabel = this.toolText(actionLayout.start.x, actionLayout.start.y);
         this.startLabel.setText('Пуск');
 
-        createButton(this, 110, 32, 170, 40, this.editorTest ? '← конструктор' : '← уровни', () => this.leave(), { fontSize: 16, depth: 8 });
+        const editable = !this.editorTest && canEdit();
+        const topButtonY = this.mobileHud ? 38 : 32;
+        const topButtonHeight = this.mobileHud ? 70 : 40;
+        const topFontSize = this.mobileHud ? 20 : 16;
+        const backX = this.mobileHud ? (this.editorTest ? 120 : 112) : 110;
+        const backWidth = this.mobileHud ? (this.editorTest ? 176 : 160) : 170;
+        const hintButton = {
+            x: this.mobileHud ? W - 32 - 82 : 1196,
+            y: topButtonY,
+            w: this.mobileHud ? 164 : 148,
+            h: topButtonHeight,
+        };
+        createButton(this, backX, topButtonY, backWidth, topButtonHeight, this.editorTest ? '← конструктор' : '← уровни', () => this.leave(), { fontSize: topFontSize, depth: 8 });
         if (!this.editorTest) {
-            if (canEdit()) createButton(this, 292, 32, 150, 40, 'Править', () => this.editLevel(), { fontSize: 16, depth: 8 });
-            createButton(this, 1196, 32, 148, 40, 'Подсказка', () => this.showHint(), { fontSize: 16, depth: 8, sound: null });
+            if (editable) createButton(this, this.mobileHud ? 270 : 292, topButtonY, this.mobileHud ? 138 : 150, topButtonHeight, 'Править', () => this.editLevel(), { fontSize: topFontSize, depth: 8 });
+            createButton(this, hintButton.x, hintButton.y, hintButton.w, hintButton.h, 'Подсказка', () => this.showHint(), { fontSize: topFontSize, depth: 8, sound: null });
             // Hints come with the cap: without it the button wears a padlock.
             if (!level.tutorial && !hasHat('cap') && this.textures.get(ATLAS).has('zone-lock')) {
-                const lock = this.add.image(1196 - 62, 32, ATLAS, 'zone-lock').setDepth(9);
+                const lock = this.add.image(hintButton.x - 62, topButtonY, ATLAS, 'zone-lock').setDepth(9);
                 lock.setScale(20 / lock.frame.realHeight);
             }
             onKey(this, 'H', () => this.showHint());
         }
-        createButton(this, 442, 32, 124, 40, '⚙ Настройки', () => {
+        const settingsX = this.mobileHud ? (editable ? 426 : 382) : 442;
+        const settingsWidth = this.mobileHud ? (editable ? 150 : 160) : 124;
+        createButton(this, settingsX, topButtonY, settingsWidth, topButtonHeight, '⚙ Настройки', () => {
             if (this.panelOpen) return;
             this.panelOpen = true;
             // Released a moment later, so the key that closed the panel does not also act on the level.
@@ -496,17 +607,77 @@ export class Game extends Phaser.Scene {
                 () => this.time.delayedCall(60, () => (this.panelOpen = false)),
                 () => refreshSceneTextLocalization(this),
             );
-        }, { fontSize: 16, depth: 8 });
+        }, { fontSize: topFontSize, depth: 8 });
         onKey(this, 'M', () => toggleMuted());
 
-        this.bindAction('reset', 1040, 688, 130, 48, () => this.restartLevel());
-        this.bindAction('start', 1184, 688, 130, 48, () => this.startOrSpeed());
+        this.bindAction('reset', actionLayout.reset.x, actionLayout.reset.y, actionLayout.reset.w, actionLayout.reset.h, () => this.restartLevel());
+        this.bindAction('start', actionLayout.start.x, actionLayout.start.y, actionLayout.start.w, actionLayout.start.h, () => this.startOrSpeed());
 
+        this.input.on('wheel', (
+            pointer: Phaser.Input.Pointer,
+            _currentlyOver: Phaser.GameObjects.GameObject[],
+            _deltaX: number,
+            deltaY: number,
+            _deltaZ: number,
+        ) => {
+            if (this.frozen || this.overlayShown || this.panelOpen) return;
+            this.manualCameraZoom = true;
+            this.setCameraZoomTarget(
+                this.cameraZoomTarget * Math.exp(-deltaY * WHEEL_ZOOM_SENSITIVITY),
+                pointer.x,
+                pointer.y,
+                100,
+            );
+        });
         this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
+            const previousTouch = this.touchPoints.get(pointer.id);
+            if (previousTouch) {
+                const deltaX = pointer.x - previousTouch.x;
+                const deltaY = pointer.y - previousTouch.y;
+                const point = { x: pointer.x, y: pointer.y };
+                this.touchPoints.set(pointer.id, point);
+                if (this.pinchActive) this.updatePinchZoom();
+                else if (this.touchPan?.pointerId === pointer.id) {
+                    if (!this.touchPan.moved && Phaser.Math.Distance.Between(
+                        this.touchPan.start.x,
+                        this.touchPan.start.y,
+                        point.x,
+                        point.y,
+                    ) >= 8) {
+                        this.touchPan.moved = true;
+                        this.press = null;
+                        this.cameraZoomTarget = this.cameraZoom;
+                        this.zoomAnchor = null;
+                        this.manualCameraZoom = true;
+                    }
+                    if (this.touchPan.moved) this.panCameraBy(deltaX, deltaY);
+                }
+            }
+            if (this.pinchGesture || this.touchPan?.moved) {
+                this.hover = null;
+                return;
+            }
             this.hover = this.pointerCell(pointer);
         });
         this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-            if (this.frozen || this.overlayShown || this.panelOpen || this.coach?.holds()) return;
+            if (this.frozen || this.overlayShown || this.panelOpen) return;
+            if (pointer.wasTouch) {
+                if (this.isHudPointer(pointer)) return;
+                this.touchPoints.set(pointer.id, { x: pointer.x, y: pointer.y });
+                if (this.touchPoints.size >= 2) {
+                    this.beginPinchZoom();
+                    return;
+                }
+                if (this.pinchGesture) return;
+                if (this.cameraZoom > 1.001) {
+                    this.touchPan = {
+                        pointerId: pointer.id,
+                        start: { x: pointer.x, y: pointer.y },
+                        moved: false,
+                    };
+                }
+            }
+            if (this.coach?.holds()) return;
             const cell = this.pointerCell(pointer);
             if (!cell) return;
             if (pointer.wasTouch) {
@@ -517,6 +688,20 @@ export class Game extends Phaser.Scene {
             this.useCell(cell.c, cell.r, pointer.button === 2 ? 'right' : 'left');
         });
         this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+            const wasPinchGesture = this.pinchGesture;
+            const wasTouchPan = this.touchPan?.pointerId === pointer.id && this.touchPan.moved;
+            if (this.touchPan?.pointerId === pointer.id) this.touchPan = null;
+            if (this.touchPoints.delete(pointer.id)) {
+                if (this.touchPoints.size < 2) {
+                    this.pinchActive = false;
+                    this.pinchWorldPoint = null;
+                }
+                if (this.touchPoints.size === 0) this.pinchGesture = false;
+            }
+            if (wasPinchGesture || wasTouchPan) {
+                this.press = null;
+                return;
+            }
             const press = this.press;
             if (!press || press.id !== pointer.id) return;
             this.press = null;
@@ -549,13 +734,198 @@ export class Game extends Phaser.Scene {
                 slot: (i) => this.slotRects[i] ?? null,
                 slotOf: (tool) => this.slotRects[this.toolOrder.indexOf(tool)] ?? null,
                 tool: () => this.tool,
-                button: (id) => id === 'start' ? { x: 1184 - 65, y: 688 - 24, w: 130, h: 48 }
-                    : id === 'reset' ? { x: 1040 - 65, y: 688 - 24, w: 130, h: 48 }
-                    : { x: 1196 - 74, y: 32 - 20, w: 148, h: 40 },
+                button: (id) => {
+                    if (id === 'hint') return {
+                        x: hintButton.x - hintButton.w / 2,
+                        y: hintButton.y - hintButton.h / 2,
+                        w: hintButton.w,
+                        h: hintButton.h,
+                    };
+                    const action = actionLayout[id];
+                    return { x: action.x - action.w / 2, y: action.y - action.h / 2, w: action.w, h: action.h };
+                },
                 finished: () => !!this.world.finished,
             }, steps);
         }
+        this.createHudCamera();
+        this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+            canvas.removeEventListener('wheel', preventWheel);
+            this.cameraLayerObjects.clear();
+            this.touchPoints.clear();
+            this.touchPan = null;
+            this.pinchActive = false;
+            this.pinchGesture = false;
+            this.pinchWorldPoint = null;
+        });
+        if (this.mobileHud) {
+            this.time.delayedCall(500, () => {
+                if (this.scene.isActive() && !this.manualCameraZoom && !this.frozen) this.zoomTowardFirstHole();
+            });
+        }
         EventBus.emit('current-scene-ready', this);
+    }
+
+    private createHudCamera() {
+        const gameCamera = this.cameras.main;
+        this.hudCamera = this.cameras.add(0, 0, gameCamera.width, gameCamera.height, false, 'game-ui');
+        this.hudCamera.setOrigin(0, 0).setZoom(viewZoom()).setScroll(0, 0);
+        this.syncCameraLayers();
+    }
+
+    private syncCameraLayers() {
+        const gameCamera = this.cameras.main;
+        for (const object of this.children.list) {
+            if (this.cameraLayerObjects.has(object)) continue;
+            const depth = 'depth' in object && typeof object.depth === 'number' ? object.depth : 0;
+            if (depth >= GAMEPLAY_UI_DEPTH) gameCamera.ignore(object);
+            else this.hudCamera.ignore(object);
+            this.cameraLayerObjects.add(object);
+        }
+    }
+
+    private worldAtScreen(camera: Phaser.Cameras.Scene2D.Camera, x: number, y: number): TouchPoint {
+        return {
+            x: camera.scrollX + (x - camera.x) / camera.zoom,
+            y: camera.scrollY + (y - camera.y) / camera.zoom,
+        };
+    }
+
+    private setCameraZoomTarget(
+        target: number,
+        screenX: number,
+        screenY: number,
+        ease: number,
+        focus?: TouchPoint,
+        followsCenter = false,
+    ) {
+        const camera = this.cameras.main;
+        const point = focus ?? this.worldAtScreen(camera, screenX, screenY);
+        this.cameraZoomTarget = Phaser.Math.Clamp(target, 1, MAX_CAMERA_ZOOM);
+        this.cameraZoomEase = ease;
+        this.zoomAnchor = { screenX, screenY, worldX: point.x, worldY: point.y, followsCenter };
+    }
+
+    private zoomTowardFirstHole() {
+        const hole = this.world.holes[0];
+        if (!hole) return;
+        const camera = this.cameras.main;
+        this.setCameraZoomTarget(
+            INTRO_CAMERA_ZOOM,
+            camera.width / 2,
+            camera.height / 2,
+            320,
+            {
+                x: ORIGIN_X + (hole.c + 0.5) * TILE,
+                y: ORIGIN_Y + (hole.r + 0.5) * TILE,
+            },
+            true,
+        );
+    }
+
+    private beginPinchZoom() {
+        const points = [...this.touchPoints.values()].slice(0, 2);
+        if (points.length < 2) return;
+        this.touchPan = null;
+        this.pinchGesture = true;
+        this.pinchActive = true;
+        this.press = null;
+        this.hover = null;
+        this.manualCameraZoom = true;
+        this.pinchStartDistance = Math.max(1, Phaser.Math.Distance.Between(
+            points[0].x, points[0].y, points[1].x, points[1].y,
+        ));
+        this.pinchStartZoom = this.cameraZoom;
+        this.pinchWorldPoint = this.worldAtScreen(
+            this.cameras.main,
+            (points[0].x + points[1].x) / 2,
+            (points[0].y + points[1].y) / 2,
+        );
+        this.cameraZoomTarget = this.cameraZoom;
+        this.zoomAnchor = null;
+        this.updatePinchZoom();
+    }
+
+    private isHudPointer(pointer: Phaser.Input.Pointer): boolean {
+        return this.input.hitTestPointer(pointer).some((object) => {
+            const depth = 'depth' in object && typeof object.depth === 'number' ? object.depth : 0;
+            return this.cameraLayerObjects.has(object) && depth >= GAMEPLAY_UI_DEPTH;
+        });
+    }
+
+    private panCameraBy(deltaX: number, deltaY: number) {
+        const camera = this.cameras.main;
+        const scrollX = camera.scrollX - this.appliedCameraShakeX - deltaX / camera.zoom;
+        const scrollY = camera.scrollY - this.appliedCameraShakeY - deltaY / camera.zoom;
+        const maxScrollX = Math.max(0, W - camera.width / camera.zoom);
+        const maxScrollY = Math.max(0, H - camera.height / camera.zoom);
+        camera.setScroll(
+            Phaser.Math.Clamp(scrollX, 0, maxScrollX) + this.appliedCameraShakeX,
+            Phaser.Math.Clamp(scrollY, 0, maxScrollY) + this.appliedCameraShakeY,
+        );
+    }
+
+    private updatePinchZoom() {
+        if (!this.pinchActive || this.touchPoints.size < 2) return;
+        const points = [...this.touchPoints.values()].slice(0, 2);
+        const centerX = (points[0].x + points[1].x) / 2;
+        const centerY = (points[0].y + points[1].y) / 2;
+        const distance = Phaser.Math.Distance.Between(points[0].x, points[0].y, points[1].x, points[1].y);
+        this.setCameraZoomTarget(
+            this.pinchStartZoom * Math.pow(distance / this.pinchStartDistance, PINCH_ZOOM_SENSITIVITY),
+            centerX,
+            centerY,
+            100,
+            this.pinchWorldPoint ?? undefined,
+        );
+    }
+
+    private updateCameras(delta: number) {
+        const gameCamera = this.cameras.main;
+        gameCamera.setScroll(
+            gameCamera.scrollX - this.appliedCameraShakeX,
+            gameCamera.scrollY - this.appliedCameraShakeY,
+        );
+        this.appliedCameraShakeX = 0;
+        this.appliedCameraShakeY = 0;
+        const baseZoom = viewZoom();
+        if (this.hudCamera.width !== gameCamera.width || this.hudCamera.height !== gameCamera.height) {
+            this.hudCamera.setSize(gameCamera.width, gameCamera.height);
+        }
+        if (this.hudCamera.zoom !== baseZoom) this.hudCamera.setZoom(baseZoom);
+        if (this.hudCamera.scrollX !== 0 || this.hudCamera.scrollY !== 0) this.hudCamera.setScroll(0, 0);
+
+        const blend = 1 - Math.exp(-delta / this.cameraZoomEase);
+        this.cameraZoom += (this.cameraZoomTarget - this.cameraZoom) * blend;
+        const zoomSettled = Math.abs(this.cameraZoomTarget - this.cameraZoom) < 0.001;
+        if (zoomSettled) {
+            this.cameraZoom = this.cameraZoomTarget;
+        }
+        gameCamera.setZoom(baseZoom * this.cameraZoom);
+
+        if (this.zoomAnchor) {
+            if (this.zoomAnchor.followsCenter) {
+                this.zoomAnchor.screenX = gameCamera.width / 2;
+                this.zoomAnchor.screenY = gameCamera.height / 2;
+            }
+            gameCamera.setScroll(
+                this.zoomAnchor.worldX - (this.zoomAnchor.screenX - gameCamera.x) / gameCamera.zoom,
+                this.zoomAnchor.worldY - (this.zoomAnchor.screenY - gameCamera.y) / gameCamera.zoom,
+            );
+        }
+
+        const maxScrollX = Math.max(0, W - gameCamera.width / gameCamera.zoom);
+        const maxScrollY = Math.max(0, H - gameCamera.height / gameCamera.zoom);
+        gameCamera.setScroll(
+            Phaser.Math.Clamp(gameCamera.scrollX, 0, maxScrollX),
+            Phaser.Math.Clamp(gameCamera.scrollY, 0, maxScrollY),
+        );
+        this.appliedCameraShakeX = this.cinema.cameraShakeX;
+        this.appliedCameraShakeY = this.cinema.cameraShakeY;
+        gameCamera.setScroll(
+            gameCamera.scrollX + this.appliedCameraShakeX,
+            gameCamera.scrollY + this.appliedCameraShakeY,
+        );
+        if (zoomSettled) this.zoomAnchor = null;
     }
 
     private useCell(c: number, r: number, button: 'left' | 'right') {
@@ -781,7 +1151,7 @@ export class Game extends Phaser.Scene {
     private toolText(x: number, y: number) {
         const text = this.add.text(x, y, '', {
             fontFamily: FONT,
-            fontSize: '18px',
+            fontSize: this.mobileHud ? '22px' : '18px',
             color: WHITE_HEX,
             fontStyle: 'bold',
         }).setOrigin(0.5).setDepth(8);
@@ -789,8 +1159,8 @@ export class Game extends Phaser.Scene {
         return text;
     }
 
-    private bindTool(id: Tool, x: number, y: number, w: number) {
-        const zone = this.add.zone(x, y, w, 50).setInteractive({ useHandCursor: true }).setDepth(9);
+    private bindTool(id: Tool, x: number, y: number, w: number, h: number) {
+        const zone = this.add.zone(x, y, w, h).setInteractive({ useHandCursor: true }).setDepth(9);
         zone.on('pointerover', () => { this.uiHover = id; });
         zone.on('pointerout', () => { if (this.uiHover === id) this.uiHover = null; });
         zone.on('pointerup', () => {
@@ -1076,6 +1446,7 @@ export class Game extends Phaser.Scene {
     }
 
     update(_time: number, delta: number) {
+        this.updateCameras(delta);
         this.coach?.update(delta);
         // Fixed steps, the same as the level checker's, however fast the screen draws; a long stall
         // (a hidden tab) is not caught up all at once.
@@ -1129,6 +1500,7 @@ export class Game extends Phaser.Scene {
         this.drawEffects();
         this.drawToolbar();
         this.drawHud();
+        this.syncCameraLayers();
     }
 
     private drawWorld() {
@@ -1525,9 +1897,11 @@ export class Game extends Phaser.Scene {
     private fitHint(text: string, force = false) {
         if (!force && this.hint.text === text) return;
         this.hint.setText(text);
-        for (const size of [15, 14, 13, 12]) {
+        const sizes = this.mobileHud ? [20, 18, 16, 14, 12] : [15, 14, 13, 12];
+        const maxHeight = this.mobileHud ? 36 : HINT_MAX_H;
+        for (const size of sizes) {
             this.hint.setFontSize(size);
-            if (this.hint.height <= HINT_MAX_H) break;
+            if (this.hint.height <= maxHeight) break;
         }
     }
 

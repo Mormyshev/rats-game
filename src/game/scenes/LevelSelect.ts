@@ -11,6 +11,7 @@ import { canEdit } from '../admin';
 import { play, playMusic } from '../sfx';
 import { DISPLAY, FONT, GOLD, GOLD_HEX, H, MUTED_HEX, W, WHITE_HEX } from '../theme';
 import { createButton, onKey } from '../widgets';
+import { isCompactLandscape } from '../view-scale';
 import { markMapReturn } from './ZoneSelect';
 
 const GRID_COLS = 5;
@@ -19,10 +20,8 @@ const CELL_W = 210;
 const CELL_H = 108;
 const GAP_X = 18;
 const GAP_Y = 16;
-/** Inside a level card, from its centre: the number, the name, and the stars clear of the painted frame's bottom edge. */
-const CARD_NUMBER_Y = 30 - CELL_H / 2;
-const CARD_NAME_Y = 62 - CELL_H / 2;
-const CARD_STARS_Y = 84 - CELL_H / 2;
+const MOBILE_CELL_H = 140;
+const MOBILE_GAP_Y = 10;
 const STAR_R = 7;
 const STAR_GAP = 21;
 /** The cards come in as a wave, each this much after the one before. */
@@ -62,6 +61,7 @@ export class LevelSelect extends Phaser.Scene {
     private cards: Card[] = [];
     private stars: StarMap = {};
     private footer!: Phaser.GameObjects.Text;
+    private mobileUI = false;
     /** The chapter's line, one letter at a time rising into place. */
     private blurbLetters: Array<{ text: Phaser.GameObjects.Text; at: number }> = [];
     private clock = 0;
@@ -78,6 +78,7 @@ export class LevelSelect extends Phaser.Scene {
         this.leaving = false;
         this.cards = [];
         this.clock = 0;
+        this.mobileUI = isCompactLandscape();
         ensureSoft(this);
         this.stars = { ...((this.registry.get('stars') as StarMap | undefined) ?? {}) };
         const cleared = new Set<number>(Object.keys(this.stars).map(Number));
@@ -89,7 +90,7 @@ export class LevelSelect extends Phaser.Scene {
         // «ГЛАВА 1» in gold and the zone's name in white, centred together.
         const title = this.add.text(0, 48, zone.label, {
             fontFamily: DISPLAY,
-            fontSize: '36px',
+            fontSize: this.mobileUI ? '46px' : '38px',
             color: GOLD_HEX,
         }).setOrigin(0, 0.5).setDepth(6);
         title.setResolution(2);
@@ -97,7 +98,7 @@ export class LevelSelect extends Phaser.Scene {
 
         const zoneName = this.add.text(0, 50, zone.name.toUpperCase(), {
             fontFamily: DISPLAY,
-            fontSize: '22px',
+            fontSize: this.mobileUI ? '28px' : '24px',
             color: WHITE_HEX,
         }).setOrigin(0, 0.5).setDepth(6);
         zoneName.setResolution(2);
@@ -107,44 +108,50 @@ export class LevelSelect extends Phaser.Scene {
         title.setX(titleLeft);
         zoneName.setX(titleLeft + title.width + titleGap);
 
-        createButton(this, 118, 48, 160, 40, '← зоны', () => this.leave(zone.id), { fontSize: 18, depth: 6, sound: null });
+        createButton(this, 118, 48, 160, this.mobileUI ? 56 : 40, '← зоны', () => this.leave(zone.id), {
+            fontSize: this.mobileUI ? 24 : 20, depth: 6, sound: null,
+        });
 
         const passedCount = levels.filter((level) => cleared.has(level.id)).length;
         const starCount = levels.reduce((sum, level) => sum + (this.stars[level.id] ?? 0), 0);
-        const passed = this.add.text(W - 150, 48, `${passedCount} / ${levels.length}   ★ ${starCount} / ${levels.length * 3}`, {
+        const passed = this.add.text(W - (this.mobileUI ? 190 : 150), 48, `${passedCount} / ${levels.length}   ★ ${starCount} / ${levels.length * 3}`, {
             fontFamily: FONT,
-            fontSize: '18px',
+            fontSize: this.mobileUI ? '22px' : '19px',
             color: MUTED_HEX,
             fontStyle: 'bold',
         }).setOrigin(0.5).setDepth(6);
         passed.setResolution(2);
 
+        const cellH = this.mobileUI ? MOBILE_CELL_H : CELL_H;
+        const gapY = this.mobileUI ? MOBILE_GAP_Y : GAP_Y;
         const totalW = GRID_COLS * CELL_W + (GRID_COLS - 1) * GAP_X;
-        const totalH = GRID_ROWS * CELL_H + (GRID_ROWS - 1) * GAP_Y;
+        const totalH = GRID_ROWS * cellH + (GRID_ROWS - 1) * gapY;
         const left0 = (W - totalW) / 2;
-        const top0 = 96 + (H - 130 - totalH) / 2;
+        const bottomReserve = this.mobileUI ? 150 : 130;
+        const top0 = 96 + (H - bottomReserve - totalH) / 2;
 
         levels.forEach((level, index) => {
             const col = index % GRID_COLS;
             const row = Math.floor(index / GRID_COLS);
             const x = left0 + col * (CELL_W + GAP_X) + CELL_W / 2;
-            const y = top0 + row * (CELL_H + GAP_Y) + CELL_H / 2;
+            const y = top0 + row * (cellH + gapY) + cellH / 2;
             this.cards.push(this.card(level, levels, index, x, y, cleared.has(level.id)));
         });
 
         this.footer = this.add.text(W / 2, H - 24, zone.blurb, {
             fontFamily: FONT,
-            fontSize: '15px',
+            fontSize: this.mobileUI ? '21px' : '16px',
             color: MUTED_HEX,
         }).setOrigin(0.5).setAlpha(0.75).setDepth(4);
         // The line is the same text laid out letter by letter where the whole line would stand.
         this.footer.setVisible(false);
         this.blurbLetters = [];
         const left = this.footer.x - this.footer.width / 2;
-        const measure = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '15px' }).setVisible(false);
+        const footerFontSize = this.mobileUI ? '21px' : '16px';
+        const measure = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: footerFontSize }).setVisible(false);
         [...zone.blurb].forEach((ch, i) => {
             measure.setText(zone.blurb.slice(0, i));
-            const text = this.add.text(left + measure.width, H - 24, ch, { fontFamily: FONT, fontSize: '15px', color: MUTED_HEX })
+            const text = this.add.text(left + measure.width, H - 24, ch, { fontFamily: FONT, fontSize: footerFontSize, color: MUTED_HEX })
                 .setOrigin(0, 0.5).setAlpha(0).setDepth(4);
             this.blurbLetters.push({ text, at: BLURB_DELAY_MS + i * BLURB_STAGGER_MS });
         });
@@ -158,49 +165,63 @@ export class LevelSelect extends Phaser.Scene {
     private card(level: LevelDef, levels: LevelDef[], index: number, x: number, y: number, done: boolean): Card {
         const open = levelOpen(levels[0].zone, index, this.stars);
         const dim = open ? 1 : 0.6;
-        const shadow = this.add.image(x, y + CELL_H / 2 + 6, ensureSoft(this)).setTint(0x000000).setScale(3.6, 0.5).setAlpha(0).setDepth(1.5);
+        const cellH = this.mobileUI ? MOBILE_CELL_H : CELL_H;
+        const starRadius = this.mobileUI ? 9 : STAR_R;
+        const starGap = this.mobileUI ? 25 : STAR_GAP;
+        const rewardHalfHeight = this.mobileUI ? 14 : 12;
+        const numberNameGap = this.mobileUI ? 2 : 5;
+        const nameRewardGap = this.mobileUI ? 8 : 6;
+        const upwardShift = this.mobileUI ? 4 : 2;
+        const shadow = this.add.image(x, y + cellH / 2 + 6, ensureSoft(this)).setTint(0x000000).setScale(3.6, 0.5).setAlpha(0).setDepth(1.5);
         const node = this.add.container(x, y).setDepth(2);
-        node.add(addFrame(this, 'card', 0, 0, CELL_W, CELL_H).setAlpha(dim));
-        const number = this.add.text(0, CARD_NUMBER_Y, String(level.no).padStart(2, '0'), {
+        node.add(addFrame(this, 'card', 0, 0, CELL_W, cellH).setAlpha(dim));
+        const number = this.add.text(0, 0, String(level.no).padStart(2, '0'), {
             fontFamily: DISPLAY,
-            fontSize: '32px',
+            fontSize: this.mobileUI ? '44px' : '34px',
             color: done ? GOLD_HEX : open ? WHITE_HEX : MUTED_HEX,
         }).setOrigin(0.5).setAlpha(dim);
         number.setResolution(2);
-        const name = this.add.text(0, CARD_NAME_Y, level.name, {
+        const name = this.add.text(0, 0, level.name, {
             fontFamily: FONT,
-            fontSize: '15px',
+            fontSize: this.mobileUI ? '22px' : '17px',
             color: open ? WHITE_HEX : MUTED_HEX,
             align: 'center',
-            wordWrap: { width: CELL_W - 28 },
+            wordWrap: { width: CELL_W - 20 },
         }).setOrigin(0.5).setAlpha(dim);
         name.setResolution(2);
+        const contentHeight = number.height + name.height + rewardHalfHeight * 2 + numberNameGap + nameRewardGap;
+        const contentTop = -contentHeight / 2 - upwardShift;
+        number.setY(contentTop + number.height / 2);
+        name.setY(contentTop + number.height + numberNameGap + name.height / 2);
+        const starsY = contentTop + number.height + numberNameGap + name.height + nameRewardGap + rewardHalfHeight;
         node.add([number, name]);
 
         // Locked: a padlock where the stars will be, and the stars a gate wants beside it.
         const lock = levelLock(level.zone, index, this.stars);
         const gate = lock && lock.gate > 0 && !lock.waitFor ? lock.gate : gateStars(level.zone, index);
         if (!open && this.textures.get(ATLAS).has('zone-lock')) {
-            const padlock = this.add.image(gate > 0 ? -26 : 0, CARD_STARS_Y, ATLAS, 'zone-lock');
-            padlock.setScale(24 / padlock.frame.realHeight);
+            const padlock = this.add.image(gate > 0 ? -26 : 0, starsY, ATLAS, 'zone-lock');
+            padlock.setScale((this.mobileUI ? 28 : 24) / padlock.frame.realHeight);
             node.add(padlock);
         }
         if (!open && gate > 0) {
-            node.add(this.add.text(12, CARD_STARS_Y, `★ ${gate}`, { fontFamily: FONT, fontSize: '17px', color: GOLD_HEX, fontStyle: 'bold' }).setOrigin(0.5));
+            node.add(this.add.text(12, starsY, `★ ${gate}`, {
+                fontFamily: FONT, fontSize: this.mobileUI ? '21px' : '18px', color: GOLD_HEX, fontStyle: 'bold',
+            }).setOrigin(0.5));
         }
 
         const earned = this.stars[level.id] ?? 0;
         const stars: Phaser.GameObjects.Graphics[] = [];
         if (earned > 0) {
             for (let i = 0; i < 3; i++) {
-                const g = this.add.graphics().setPosition((i - 1) * STAR_GAP, CARD_STARS_Y);
-                drawStar(g, 0, 0, STAR_R, i < earned);
+                const g = this.add.graphics().setPosition((i - 1) * starGap, starsY);
+                drawStar(g, 0, 0, starRadius, i < earned);
                 stars.push(g);
             }
         }
         // The painted card is the frame; a gold outline fades in round the one under the cursor.
         const outline = this.add.graphics().setAlpha(0);
-        outline.lineStyle(3, GOLD, 1).strokeRoundedRect(-CELL_W / 2 + 2, -CELL_H / 2 + 2, CELL_W - 4, CELL_H - 4, 8);
+        outline.lineStyle(3, GOLD, 1).strokeRoundedRect(-CELL_W / 2 + 2, -cellH / 2 + 2, CELL_W - 4, cellH - 4, 8);
         const glint = this.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
         node.add([...stars, outline, glint]);
 
@@ -208,7 +229,7 @@ export class LevelSelect extends Phaser.Scene {
             open, node, shadow, outline, glint, stars, x, y, index,
             over: false, down: false, hover: 0, press: 0, tilt: 0, pointerX: 0, glintAt: -1e9,
         };
-        const hit = this.add.zone(x, y, CELL_W, CELL_H).setInteractive({ useHandCursor: true }).setDepth(5);
+        const hit = this.add.zone(x, y, CELL_W, cellH).setInteractive({ useHandCursor: true }).setDepth(5);
         hit.on('pointerover', () => {
             if (!open) return;
             card.over = true;
@@ -239,13 +260,18 @@ export class LevelSelect extends Phaser.Scene {
 
         // Editing levels is for the authors and the crown (admin.ts).
         if (canEdit()) {
-            const edit = this.add.text(x + CELL_W / 2 - 14, y - CELL_H / 2 + 14, 'править', {
+            const edit = this.add.text(x + CELL_W / 2 - 14, y - cellH / 2 + 14, 'править', {
                 fontFamily: FONT,
-                fontSize: '12px',
+                fontSize: this.mobileUI ? '16px' : '14px',
                 color: GOLD_HEX,
             }).setOrigin(1, 0).setDepth(7);
             edit.setResolution(2);
-            const editHit = this.add.zone(x + CELL_W / 2 - 40, y - CELL_H / 2 + 22, 70, 24)
+            const editHit = this.add.zone(
+                x + CELL_W / 2 - (this.mobileUI ? 48 : 40),
+                y - cellH / 2 + (this.mobileUI ? 27 : 22),
+                this.mobileUI ? 86 : 70,
+                this.mobileUI ? 32 : 24,
+            )
                 .setInteractive({ useHandCursor: true })
                 .setDepth(8);
             editHit.on('pointerover', () => edit.setColor(WHITE_HEX));
@@ -259,6 +285,7 @@ export class LevelSelect extends Phaser.Scene {
         this.clock += delta;
         const t = this.clock;
         const s = t / 1000;
+        const cellH = this.mobileUI ? MOBILE_CELL_H : CELL_H;
         for (const letter of this.blurbLetters) {
             const k = clamp01((t - letter.at) / BLURB_RISE_MS);
             letter.text.setAlpha(0.75 * k).setY(H - 24 + 8 * (1 - outCubic(k)));
@@ -276,7 +303,8 @@ export class LevelSelect extends Phaser.Scene {
             card.node.setScale((0.92 + 0.08 * outBack(k)) * (1 + GROW * h - 0.05 * card.press));
             card.node.setRotation(0.025 * card.tilt * h);
             card.outline.setAlpha(h);
-            card.shadow.setAlpha(clamp01(k) * (0.1 + 0.4 * h)).setScale(3.6 + 0.5 * h, 0.5 + 0.12 * h).setY(card.y + CELL_H / 2 + 6 + 4 * h);
+            card.shadow.setAlpha(clamp01(k) * (0.1 + 0.4 * h)).setScale(3.6 + 0.5 * h, 0.5 + 0.12 * h)
+                .setY(card.y + cellH / 2 + 6 + 4 * h);
             // One glint runs across a card when the pointer comes onto it.
             card.glint.clear();
             const g = (t - card.glintAt) / GLINT_MS;
@@ -285,10 +313,10 @@ export class LevelSelect extends Phaser.Scene {
                 for (const [half, alpha] of [[14, 0.09], [6, 0.17]] as const) {
                     card.glint.fillStyle(0xfff6d8, alpha * Math.sin(g * Math.PI));
                     card.glint.fillPoints([
-                        new Phaser.Math.Vector2(cx - half + 16, -CELL_H / 2 + 2),
-                        new Phaser.Math.Vector2(cx + half + 16, -CELL_H / 2 + 2),
-                        new Phaser.Math.Vector2(cx + half - 16, CELL_H / 2 - 2),
-                        new Phaser.Math.Vector2(cx - half - 16, CELL_H / 2 - 2),
+                        new Phaser.Math.Vector2(cx - half + 16, -cellH / 2 + 2),
+                        new Phaser.Math.Vector2(cx + half + 16, -cellH / 2 + 2),
+                        new Phaser.Math.Vector2(cx + half - 16, cellH / 2 - 2),
+                        new Phaser.Math.Vector2(cx - half - 16, cellH / 2 - 2),
                     ], true);
                 }
             }

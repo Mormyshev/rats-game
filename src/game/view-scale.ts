@@ -16,6 +16,11 @@ export function viewZoom(): number {
     return zoom;
 }
 
+export function isCompactLandscape(): boolean {
+    return window.innerWidth > window.innerHeight
+        && (window.innerHeight <= 540 || window.matchMedia('(pointer: coarse)').matches);
+}
+
 /** Text is drawn at least this sharp, so it is never upscaled on screen. */
 function textResolution(): number {
     return Math.max(2, Math.ceil(zoom));

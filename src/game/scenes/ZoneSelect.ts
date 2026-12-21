@@ -8,6 +8,7 @@ import type { StarMap } from '../progress';
 import { play, playMusic } from '../sfx';
 import { DISPLAY, FONT, GOLD_HEX, H, MUTED_HEX, W, WHITE_HEX } from '../theme';
 import { createButton, onKey } from '../widgets';
+import { isCompactLandscape } from '../view-scale';
 import { zoneBefore, zoneOpen } from '../unlock';
 
 /**
@@ -156,6 +157,7 @@ export class ZoneSelect extends Phaser.Scene {
     private spots: Array<{ x: number; y: number }> = [];
     private hover = -1;
     private clock = 0;
+    private mobileUI = false;
     /** Badges pop up on the way in from the menu; back from a chapter they are simply there. */
     private popIn = true;
 
@@ -190,6 +192,7 @@ export class ZoneSelect extends Phaser.Scene {
         this.spots = [];
         this.hover = -1;
         this.clock = 0;
+        this.mobileUI = isCompactLandscape();
         ensureSoft(this);
         const from = this.registry.get(FROM_KEY) as number | undefined;
         this.registry.remove(FROM_KEY);
@@ -203,10 +206,17 @@ export class ZoneSelect extends Phaser.Scene {
         else this.add.image(0, 0, MAP).setOrigin(0, 0).setDisplaySize(W, H).setDepth(-10);
         if (data) this.buildLayers(data);
 
-        createButton(this, 118, 48, 160, 40, '← меню', () => this.leave(), { fontSize: 18, depth: 6, sound: null });
-        createButton(this, W - 330, 48, 170, 40, 'Книга подвохов', () => this.go('TrapBook'), { fontSize: 16, depth: 6 });
-        createButton(this, W - 140, 48, 170, 40, 'Лавка', () => this.go('Shop'), { fontSize: 18, depth: 6 });
-        this.add.text(W / 2, 48, `★ ${totalStars(stars)}`, { fontFamily: FONT, fontSize: '22px', color: GOLD_HEX, fontStyle: 'bold' })
+        const buttonHeight = this.mobileUI ? 56 : 40;
+        createButton(this, 118, 48, 160, buttonHeight, '← меню', () => this.leave(), {
+            fontSize: this.mobileUI ? 21 : 18, depth: 6, sound: null,
+        });
+        createButton(this, W - 330, 48, 170, buttonHeight, 'Книга подвохов', () => this.go('TrapBook'), {
+            fontSize: this.mobileUI ? 18 : 16, depth: 6,
+        });
+        createButton(this, W - 140, 48, 170, buttonHeight, 'Лавка', () => this.go('Shop'), {
+            fontSize: this.mobileUI ? 21 : 18, depth: 6,
+        });
+        this.add.text(W / 2, 48, `★ ${totalStars(stars)}`, { fontFamily: FONT, fontSize: this.mobileUI ? '25px' : '22px', color: GOLD_HEX, fontStyle: 'bold' })
             .setOrigin(0.5).setDepth(6).setStroke('#120c08', 5);
 
         const seen = seenOpened();
@@ -229,7 +239,7 @@ export class ZoneSelect extends Phaser.Scene {
         this.trail(opened);
 
         this.notice = this.add.text(W / 2, H - 30, '', {
-            fontFamily: FONT, fontSize: '17px', color: WHITE_HEX, align: 'center',
+            fontFamily: FONT, fontSize: this.mobileUI ? '21px' : '17px', color: WHITE_HEX, align: 'center',
         }).setOrigin(0.5).setDepth(8).setStroke('#120c08', 5);
 
         // Back from a chapter the view comes out of its badge; from the menu it fades in.
@@ -449,6 +459,7 @@ export class ZoneSelect extends Phaser.Scene {
         cleared: Set<number>, stars: StarMap,
     ) {
         const ringSize = RING * K;
+        const mobileScale = this.mobileUI ? 1.1 : 1;
         const pictureSize = (ringSize * SHEET_PICTURE) / SHEET_RING;
         const cellSize = (pictureSize * SHEET_CELL) / SHEET_PICTURE;
         const soft = ensureSoft(this);
@@ -484,22 +495,26 @@ export class ZoneSelect extends Phaser.Scene {
         const done = levels.filter((level) => cleared.has(level.id)).length;
         const starCount = levels.reduce((sum, level) => sum + (stars[level.id] ?? 0), 0);
         // The name and the stars sit under the ring, or beside or over it where the picture is busy.
-        const name = this.add.text(0, 0, zone.name, { fontFamily: DISPLAY, fontSize: '19px', color: open ? WHITE_HEX : MUTED_HEX })
+        const name = this.add.text(0, 0, zone.name, {
+            fontFamily: DISPLAY, fontSize: this.mobileUI ? '21px' : '19px', color: open ? WHITE_HEX : MUTED_HEX,
+        })
             .setStroke('#120c08', 5);
         const score = open
-            ? this.add.text(0, 0, `★ ${starCount} / ${levels.length * 3}`, { fontFamily: FONT, fontSize: '15px', color: GOLD_HEX, fontStyle: 'bold' })
+            ? this.add.text(0, 0, `★ ${starCount} / ${levels.length * 3}`, {
+                fontFamily: FONT, fontSize: this.mobileUI ? '17px' : '15px', color: GOLD_HEX, fontStyle: 'bold',
+            })
                 .setStroke('#120c08', 4)
             : null;
-        const tall = score ? 44 : 22;
+        const tall = score ? (this.mobileUI ? 48 : 44) : (this.mobileUI ? 26 : 22);
         const across = label === 'right' ? 0 : label === 'left' ? 1 : 0.5;
         const lx = label === 'right' ? ringSize / 2 + 6 : label === 'left' ? -ringSize / 2 - 6 : 0;
         const ly = label === 'below' ? ringSize / 2 + 4 : label === 'above' ? -ringSize / 2 - 4 - tall : -tall / 2;
         name.setOrigin(across, 0).setPosition(lx, ly);
-        score?.setOrigin(across, 0).setPosition(lx, ly + 22);
+        score?.setOrigin(across, 0).setPosition(lx, ly + (this.mobileUI ? 24 : 22));
         group.add(score ? [name, score] : [name]);
 
         const before = zoneBefore(zone);
-        const hit = this.add.circle(x, y, ringSize / 2 + 6).setInteractive({ useHandCursor: true }).setDepth(6).setAlpha(0.001);
+        const hit = this.add.circle(x, y, (ringSize / 2 + 6) * mobileScale).setInteractive({ useHandCursor: true }).setDepth(6).setAlpha(0.001);
         hit.on('pointerover', () => {
             this.hover = index;
             this.notice.setText(open
@@ -531,7 +546,7 @@ export class ZoneSelect extends Phaser.Scene {
             // The ring under the pointer rises toward the player like a spring.
             lift = approach(lift, this.hover === index ? 1 : 0, delta, 260);
             const pop = outBack((t - popAt) / POP_MS);
-            group.setScale((0.4 + 0.6 * pop) * (1 + 0.08 * lift));
+            group.setScale((0.4 + 0.6 * pop) * mobileScale * (1 + 0.08 * lift));
             group.setAlpha(clamp01((t - popAt) / 260));
             group.setY(y - 3 * lift);
             glow?.setAlpha(0.24 + 0.2 * lift);

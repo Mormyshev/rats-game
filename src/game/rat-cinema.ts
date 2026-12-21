@@ -48,10 +48,12 @@ export class RatCinema {
     private deaths = new Map<number, { kind: DeathKind; at: number; c: number; r: number; dir: Dir }>();
     private trauma = 0;
     private clock = 0;
+    cameraShakeX = 0;
+    cameraShakeY = 0;
     private flash: Phaser.GameObjects.Rectangle;
     private flashAt = -1e9;
 
-    constructor(private scene: Phaser.Scene, private view: BoardView) {
+    constructor(scene: Phaser.Scene, private view: BoardView) {
         this.flash = scene.add.rectangle(0, 0, W, H, 0xfff1dc).setOrigin(0, 0).setDepth(30).setAlpha(0);
     }
 
@@ -161,15 +163,14 @@ export class RatCinema {
     /** Camera shake from trauma (smooth summed sines, never random each frame) and the flash. */
     private shake(delta: number) {
         this.trauma = Math.max(0, this.trauma - (TRAUMA_DECAY * delta) / 1000);
-        const camera = this.scene.cameras.main;
         const s = this.clock / 1000;
         const amount = this.trauma * this.trauma * SHAKE_PX;
         if (amount > 0.01) {
-            const ox = amount * (Math.sin(s * 47) * 0.6 + Math.sin(s * 89 + 1.3) * 0.4);
-            const oy = amount * (Math.sin(s * 53 + 2.1) * 0.6 + Math.sin(s * 97 + 0.4) * 0.4);
-            camera.setScroll(ox, oy);
-        } else if (camera.scrollX !== 0 || camera.scrollY !== 0) {
-            camera.setScroll(0, 0);
+            this.cameraShakeX = amount * (Math.sin(s * 47) * 0.6 + Math.sin(s * 89 + 1.3) * 0.4);
+            this.cameraShakeY = amount * (Math.sin(s * 53 + 2.1) * 0.6 + Math.sin(s * 97 + 0.4) * 0.4);
+        } else {
+            this.cameraShakeX = 0;
+            this.cameraShakeY = 0;
         }
         const f = (this.clock - this.flashAt) / FLASH_MS;
         this.flash.setAlpha(f >= 0 && f < 1 ? FLASH_ALPHA * (1 - f) * (1 - f) : 0);
